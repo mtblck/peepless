@@ -311,6 +311,12 @@ Something like this is accurate:
 > many times features were used. No cookies, identifiers, IP addresses or browsing history
 > are stored, and nothing is shared with anyone else.
 
+## Versions
+
+From 1.0, peepless follows semver, and [`docs/semver.md`](docs/semver.md) says what that covers: the
+exports, the beacon, the counter names and the tables. Coming from 0.x? [`docs/migrating.md`](docs/migrating.md)
+lists every breaking change since 0.1. Every release is in the [CHANGELOG](CHANGELOG.md).
+
 ## License
 
 MIT
