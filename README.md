@@ -2,6 +2,8 @@
 
 Privacy-first analytics for your vibe-coded app. Analytics that doesn't peep.
 
+**[Site, live demo and reference](https://mattblack.space/tools/peepless/)** · [npm](https://www.npmjs.com/package/peepless) · [llms.txt](./llms.txt)
+
 Peepless counts what you actually want to know (how many people came, where
 from, which countries, and whether they used the thing) and keeps **daily
 totals only**. There's no cookie, no visitor ID and no session. It never
