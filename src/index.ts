@@ -1,6 +1,7 @@
 /**
- * tallyjar: cookieless counts for Matt's apps, sent to the shared counter on
- * mattblack.space (mtblck/dashboard docs/events.md, ADR 0033).
+ * tallyjar: cookieless, privacy-first counts for a web app, sent to a counter
+ * that keeps daily totals only (`tallyjar/server`, or any endpoint that takes
+ * the same small JSON body).
  *
  * What leaves the browser, and only on the app's real hostname: the project's
  * slug, an event name, and for page views whether this is an arrival from
@@ -10,16 +11,22 @@
  *
  * Guards: nothing is sent from automated browsers (navigator.webdriver), from a
  * prerendered page nobody has seen yet, or from a device opted out with
- * `?mb-ignore` (undo with `?mb-ignore=off`).
+ * `?tallyjar-ignore` (undo with `?tallyjar-ignore=off`; the name is `ignoreParam`).
  */
 
 export interface TallyOptions {
-  /** The project's slug in the dashboard's projects.json, e.g. "inlay". */
+  /** The project's name as the counter knows it, e.g. "inlay": lowercase letters, digits and dashes. */
   project: string
   /** The production hostname, e.g. "inlaytrace.com" ("www." is allowed too). Anywhere else, nothing is sent. */
   host: string
-  /** The same-origin path rewritten to the counter. Default "/_mb/events". */
+  /**
+   * Where the counts go. Default "/api/tallyjar", same-origin. A full URL (a Supabase
+   * Edge Function, say) works too: the beacon is a plain-text POST, so no CORS preflight,
+   * but a Content-Security-Policy must allow it in `connect-src`.
+   */
   endpoint?: string
+  /** The query parameter that opts a device out (`?name`) or back in (`?name=off`). Default "tallyjar-ignore". */
+  ignoreParam?: string
   /**
    * Page-type patterns, as in projects.json `pageTypes`: "/" exact, "/docs/*" for
    * everything under /docs/, "/figures/[id]" for one dynamic segment. The first
@@ -31,7 +38,7 @@ export interface TallyOptions {
 }
 
 export interface Tally {
-  /** Count a "used it" event, listed in projects.json. With `key`, at most once per key per page load. */
+  /** Count a "used it" event (one the counter lists for this project). With `key`, at most once per key per page load. */
   track(event: string, key?: string): void
 }
 
@@ -66,12 +73,15 @@ function set(s: Storage | null, k: string, v: string | null) {
   }
 }
 
-/** Reads `?mb-ignore` (and `=off`), remembers it on this device, and takes it out of the address bar. */
-export function readIgnoreParam(loc: Location = location): void {
+export const DEFAULT_ENDPOINT = '/api/tallyjar'
+export const DEFAULT_IGNORE_PARAM = 'tallyjar-ignore'
+
+/** Reads `?tallyjar-ignore` (and `=off`), remembers it on this device, and takes it out of the address bar. */
+export function readIgnoreParam(loc: Location = location, param = DEFAULT_IGNORE_PARAM): void {
   const url = new URL(loc.href)
-  if (!url.searchParams.has('mb-ignore')) return
-  set(storage('localStorage'), IGNORE_KEY, url.searchParams.get('mb-ignore') === 'off' ? null : '1')
-  url.searchParams.delete('mb-ignore')
+  if (!url.searchParams.has(param)) return
+  set(storage('localStorage'), IGNORE_KEY, url.searchParams.get(param) === 'off' ? null : '1')
+  url.searchParams.delete(param)
   try {
     history.replaceState(history.state, '', url.pathname + url.search + url.hash)
   } catch {
@@ -115,10 +125,10 @@ export function blocked(host: string): string | null {
  */
 export function start(opts: TallyOptions): Tally {
   if (typeof window === 'undefined') return noop
-  readIgnoreParam()
+  readIgnoreParam(location, opts.ignoreParam ?? DEFAULT_IGNORE_PARAM)
   if (blocked(opts.host)) return (current = noop)
 
-  const endpoint = opts.endpoint ?? '/_mb/events'
+  const endpoint = opts.endpoint ?? DEFAULT_ENDPOINT
   const send = (body: Record<string, unknown>) => {
     // Checked per send, so opting out mid-session takes effect at once.
     if (ignored()) return

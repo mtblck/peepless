@@ -1,19 +1,35 @@
 {
   "name": "tallyjar",
   "version": "0.1.0",
-  "description": "Cookieless, privacy-first usage counts: page views, engaged visits and named events, sent same-origin to a daily-totals counter.",
+  "description": "Privacy-first analytics for your vibe-coded app: daily totals of page views, real visitors, countries and the things people do. No cookies, no IDs, about 1.5 KB.",
   "type": "module",
   "license": "MIT",
   "author": "mtblck",
-  "repository": { "type": "git", "url": "git+https://github.com/mtblck/dashboard.git", "directory": "packages/tallyjar" },
-  "keywords": ["analytics", "privacy", "cookieless", "counter", "sendBeacon"],
+  "homepage": "https://github.com/mtblck/tallyjar#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/mtblck/tallyjar.git" },
+  "bugs": "https://github.com/mtblck/tallyjar/issues",
+  "keywords": ["analytics", "privacy", "cookieless", "gdpr", "counter", "supabase", "vibe-coding", "lovable", "sendBeacon"],
   "sideEffects": false,
   "exports": {
     ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
-    "./tallyjar.js": "./dist/tallyjar.js"
+    "./server": { "types": "./dist/server.d.ts", "import": "./dist/server.js" },
+    "./tallyjar.js": "./dist/tallyjar.js",
+    "./package.json": "./package.json"
   },
-  "files": ["dist", "README.md", "LICENSE"],
+  "files": ["dist", "starters", "llms.txt", "README.md", "LICENSE"],
+  "engines": { "node": ">=18" },
   "scripts": {
-    "build": "vite build -c vite.config.ts && vite build -c vite.auto.config.ts && tsc -p tsconfig.json"
+    "build": "vite build -c vite.config.ts && vite build -c vite.auto.config.ts && tsc -p tsconfig.json",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+    "size": "node scripts/size.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "check": "npm run typecheck && npm test && npm run build && npm run size && npm run smoke && npm pack --dry-run"
+  },
+  "devDependencies": {
+    "jsdom": "29.1.1",
+    "typescript": "7.0.2",
+    "vite": "8.3.4",
+    "vitest": "5.0.5"
   }
 }
