@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-rc.2
+
+The second release candidate, under `next`. One addition, so Matt's portfolio sub-sites can run it before 1.0:
 
 - `base` (and `data-base`): the path an app lives under when it shares its host with another, such as
   `example.com/tools/x/` beside `example.com/`. A page reached from the same host but outside `base` now counts
