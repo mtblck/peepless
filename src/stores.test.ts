@@ -12,6 +12,9 @@ import { testStore } from './testing'
 
 // PGlite is one connection, so for the Postgres-backed stores the atomicity check runs its adds
 // one after another; it proves the SQL, not concurrency. A read-then-write store still fails it.
+// Starting PGlite or Miniflare can take several seconds on a busy machine.
+const DB_TIMEOUT = 30_000
+
 describe('the store contract', () => {
   it('memoryStore keeps it', () => testStore(() => memoryStore()))
 
@@ -27,7 +30,7 @@ describe('the store contract', () => {
     await pg.exec(pgMigration)
     await testStore(() => postgresStore((text, params) => pg.query(text, params).then((r) => r.rows as Record<string, unknown>[])))
     await pg.close()
-  })
+  }, DB_TIMEOUT)
 
   describe('d1Store', () => {
     const mf = new Miniflare({ modules: true, script: 'export default { fetch: () => new Response() }', d1Databases: ['DB'] })
@@ -37,7 +40,7 @@ describe('the store contract', () => {
       await db.exec(d1Migration.replace(/--.*$/gm, '').replace(/\s+/g, ' ').trim())
       await db.exec(d1Migration.replace(/--.*$/gm, '').replace(/\s+/g, ' ').trim())
       await testStore(() => d1Store(db))
-    })
+    }, DB_TIMEOUT)
   })
 
   it('supabaseStore keeps it, through schema.sql run twice', async () => {
@@ -64,7 +67,7 @@ describe('the store contract', () => {
     }) as unknown as typeof fetch
     await testStore(() => supabaseStore({ url: 'https://ref.supabase.co', key: 'sb_secret_x', fetch: fake }))
     await pg.close()
-  })
+  }, DB_TIMEOUT)
 
   it('fails a store that breaks a rule, saying which', async () => {
     const leaky = memoryStore()

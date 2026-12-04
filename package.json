@@ -1,6 +1,6 @@
 {
   "name": "peepless",
-  "version": "0.5.0",
+  "version": "1.0.0-rc.1",
   "description": "Privacy-first analytics for your vibe-coded app: daily totals of page views, real visitors, countries and the things people do. No cookies, no IDs, under 2 KB.",
   "type": "module",
   "license": "MIT",
@@ -52,6 +52,8 @@
     "openapi.yaml",
     "docs/counters.md",
     "docs/stores.md",
+    "docs/semver.md",
+    "docs/migrating.md",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"
