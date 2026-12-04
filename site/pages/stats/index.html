@@ -2,8 +2,8 @@
 <section class="wrap sheet" aria-labelledby="h-stats">
  <div class="entry"><div class="ref">7.0</div><div class="body">
   <h1 id="h-stats">This site's own books</h1>
-  <p class="lead">The last 30 days of mattblack.space/tools/peepless, as peepless will count them. The reference stats page: a few lines on <code>readCounts</code> and <code>summarize</code>.</p>
-  <p><span class="stamp">Sample data</span> <span class="muted" style="font-size:14px;margin-left:10px">Made-up numbers for <span id="range">the last 30 days</span> (UTC), until the site counts itself with the read API.</span></p>
+  <p class="lead">The last 30 days of mattblack.space/tools/peepless, counted by peepless. The reference stats page: one small endpoint on <code>readCounts</code> and <code>summarize</code>, and this page reading it.</p>
+  <p><span class="stamp" id="mode">Sample data</span> <span class="muted" style="font-size:14px;margin-left:10px" id="modeNote">Made-up numbers for <span id="range">the last 30 days</span> (UTC), shown while the live numbers can't be read.</span></p>
  </div></div>
  <div class="entry"><div class="ref">7.1</div><div class="body">
   <dl class="kpis" id="kpis"></dl>
@@ -20,11 +20,8 @@
  </div></div>
  <div class="entry"><div class="ref">7.3</div><div class="body">
   <h2>How this folio is made</h2>
-<pre>import { readCounts, summarize, supabaseStore } from 'peepless/server' <span class="c">// coming in 0.3</span>
-
-const store = supabaseStore({ url: process.env.SUPABASE_URL!, key: process.env.SUPABASE_SERVICE_ROLE_KEY! })
-const rows = await readCounts(store, { project: 'peepless-site', since: '<span id="since">2026-11-05</span>', until: '<span id="until">2026-12-04</span>' })
-const s = summarize(rows)
-<span class="c">// s.pageviews, s.visits, s.humans, s.sources, s.countries, s.pages, s.events, s.days</span></pre>
+  <p>The site's own endpoint, <code>api/stats.ts</code>, included here as it is deployed. It answers without a token because it only ever reads this one project. It leaves out today until the day is over, so the numbers move once a day and never say when a visit happened, and it folds any country with fewer than 10 visits in the 30 days into "others". Your own stats endpoint should use <code>createStatsHandler</code> and a token unless you mean it to be public.</p>
+<pre><!--include src="site/api/stats.ts"--></pre>
+  <p class="muted">The range runs <span id="since">30 days ago</span> to <span id="until">today</span>, in UTC.</p>
  </div></div>
 </section>

@@ -268,3 +268,12 @@ footer a:hover{text-decoration:underline}
 .doc-note{font-size:14px}
 .resp .st.bad{color:var(--ember)}
 .spec td.item{font-weight:600}
+
+/* Generated reference: long JSON bodies and code in lists wrap instead of widening the page. */
+.spec td.code.w {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.entry .body li {
+  overflow-wrap: anywhere;
+}

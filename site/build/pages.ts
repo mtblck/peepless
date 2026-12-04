@@ -7,6 +7,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { Marked, type Tokens } from 'marked'
 import type { Plugin } from 'vite'
 import { SOURCES } from '../../src/server.ts'
+import { functionReference, httpReference } from './reference.ts'
 
 export const SITE = resolve(import.meta.dirname, '..')
 export const REPO = resolve(SITE, '..')
@@ -109,6 +110,18 @@ function readmeQuotes(body: string): string {
     if (!quote) throw new Error(`pages: README.md has no quote under "## ${heading}"`)
     return new Marked().parseInline(quote) as string
   })
+}
+
+/**
+ * <!--md src="docs/counters.md"--> becomes that file rendered, without its title, so a contract
+ * in the repo is the page. <!--http-reference first="1"--> and <!--function-reference first="3"-->
+ * become the generated reference (build/reference.ts).
+ */
+function generated(body: string): string {
+  return body
+    .replace(/<!--md src="([^"]+)"-->/g, (_m, src: string) => renderDoc(src).html.replace(/^<h1[^>]*>.*?<\/h1>\n?/, ''))
+    .replace(/<!--http-reference first="(\d+)"-->/, (_m, n: string) => httpReference(REPO, Number(n)))
+    .replace(/<!--function-reference first="(\d+)"-->/, (_m, n: string) => functionReference(REPO, Number(n)))
 }
 
 /** The from: table on the counters page, from the handler's own SOURCES list. */
@@ -228,7 +241,7 @@ function page(html: string, filename: string): string {
       of = String(FOLIOS.length)
     }
   }
-  body = readmeQuotes(includes(body)).replace('<!--sources-->', sourceRows())
+  body = generated(readmeQuotes(includes(body))).replace('<!--sources-->', sourceRows())
   const url = ORIGIN + path
   const main = relative(dirname(filename), resolve(SITE, 'src/main.ts')).split('\\').join('/')
   return `<!doctype html>

@@ -6,14 +6,15 @@
  </div></div>
  <div class="entry"><div class="ref">2.1</div><div class="body">
   <h2>Install</h2>
-  <div class="install"><code>npm install peepless</code><button class="copy" data-copy="npm install peepless">Copy</button></div>
-  <p class="muted">Zero dependencies. The browser part is about 1.4 KB gzipped, held under a 2 KB budget by the build.</p>
+  <div class="install"><code>npm install peepless</code><button class="copy" data-copy="npm install peepless" data-event="copied_install">Copy</button></div>
+  <p class="muted">Zero dependencies. The browser part is under 2 KB gzipped, held under a 2 KB budget by the build.</p>
  </div></div>
  <div class="entry"><div class="ref">2.2</div><div class="body">
   <h2>Rule the book: make the table</h2>
   <p>In Supabase, open the SQL editor and run <a href="https://github.com/mtblck/peepless/blob/main/starters/supabase/schema.sql"><code>starters/supabase/schema.sql</code></a> once (on Lovable or Bolt, as a new migration). It creates <code>peepless.counts</code> in a schema the public API can't reach. Only your server writes to it, through <code>peepless_add</code>.</p>
 <pre><!--include src="starters/supabase/schema.sql" from="create table" to=");"--></pre>
   <p class="note">Don't expose the <code>peepless</code> schema in the API settings. One row per day, project and counter, holding a number and nothing else.</p>
+  <p class="muted">Not on Supabase? Run <a href="https://github.com/mtblck/peepless/blob/main/starters/postgres/0001_peepless.sql"><code>starters/postgres/0001_peepless.sql</code></a> on any Postgres and use <code>postgresStore</code>, or the D1 migration in the Cloudflare starter with <code>d1Store</code>. Something else? <a href="https://github.com/mtblck/peepless/blob/main/docs/stores.md">Write a store</a> and check it with <code>testStore</code> from <code>peepless/testing</code>.</p>
  </div></div>
  <div class="entry"><div class="ref">2.3</div><div class="body">
   <h2>Add the endpoint</h2>
@@ -21,20 +22,27 @@
   <div class="tabs" role="tablist" aria-label="Endpoint">
    <button role="tab" aria-selected="true" aria-controls="t1" id="tb1">Next.js</button>
    <button role="tab" aria-selected="false" aria-controls="t2" id="tb2">Supabase Edge Function</button>
+   <button role="tab" aria-selected="false" aria-controls="t4" id="tb4">Cloudflare Workers</button>
+   <button role="tab" aria-selected="false" aria-controls="t5" id="tb5">SvelteKit</button>
    <button role="tab" aria-selected="false" aria-controls="t3" id="tb3">Any web-standard server</button>
   </div>
   <div class="tabpanel" role="tabpanel" id="t1" aria-labelledby="tb1">
 <pre><!--include src="starters/nextjs/app/api/peepless/route.ts"--></pre></div>
   <div class="tabpanel" role="tabpanel" id="t2" aria-labelledby="tb2" hidden>
 <pre><!--include src="starters/supabase/functions/peepless/index.ts"--></pre></div>
+  <div class="tabpanel" role="tabpanel" id="t4" aria-labelledby="tb4" hidden>
+<pre><!--include src="starters/cloudflare/src/index.ts"--></pre>
+  <p class="muted">With D1 and its migration, <code>starters/cloudflare/migrations/0001_peepless.sql</code>, in place of the Supabase table.</p></div>
+  <div class="tabpanel" role="tabpanel" id="t5" aria-labelledby="tb5" hidden>
+<pre><!--include src="starters/sveltekit/src/routes/api/peepless/+server.ts"--></pre></div>
   <div class="tabpanel" role="tabpanel" id="t3" aria-labelledby="tb3" hidden>
-<pre><span class="c">// Remix, SvelteKit, Astro, Hono, Workers: anything with Request and Response.
+<pre><span class="c">// Remix, Astro, Hono, Deno, Bun: anything with Request and Response.
 // Serve POST and OPTIONS at /api/peepless.</span>
 import { createHandler, memoryStore } from 'peepless/server'
 
 const handler = createHandler({
   projects: { 'my-app': { origin: 'https://example.com', events: ['exported'], routes: ['/', '/blog/*'] } },
-  store: memoryStore(), <span class="c">// or supabaseStore({ url, key }), or your own { add(project, counters, day) }</span>
+  store: memoryStore(), <span class="c">// or supabaseStore, postgresStore(query), d1Store(env.DB), or your own</span>
   perMinute: 60,
 })
 
@@ -75,6 +83,6 @@ where day &gt; current_date - 30 group by counter order by 2 desc;</pre>
   <h2>Or hand this to your AI tool</h2>
   <p><a href="/tools/peepless/docs/llms/"><code>llms.txt</code></a> is the whole recipe, written for coding assistants: which starter fits your stack, where each file goes, and what not to change. Paste this into Lovable, Bolt, Cursor, Claude Code or similar:</p>
   <div class="prompt" id="aiPrompt"><!--readme-quote heading="Ask your AI to add it"--></div>
-  <button class="btn-s copy-p" data-copy-from="aiPrompt">Copy the prompt</button>
+  <button class="btn-s copy-p" data-copy-from="aiPrompt" data-event="copied_prompt">Copy the prompt</button>
  </div></div>
 </section>

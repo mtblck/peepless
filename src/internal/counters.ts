@@ -96,7 +96,7 @@ export interface Summary {
   humans: number
   /** `from:*`, by source key ("search", "direct"), largest first. */
   sources: Record<string, number>
-  /** `via:*`, by campaign tag, largest first. Empty until campaign tags arrive (0.4). */
+  /** `via:*`, by campaign tag, largest first. Empty for a project without `campaigns`. */
   campaigns: Record<string, number>
   /** `country:*`, by lowercase country code ("us", "xx" for unknown), largest first. */
   countries: Record<string, number>

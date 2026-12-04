@@ -17,7 +17,11 @@ check(scriptSrc.trim() === "'self'", `vercel.json: script-src must be exactly 's
 check(/frame-ancestors 'none'/.test(csp), "vercel.json: CSP needs frame-ancestors 'none'")
 const redirect = (from) => v.redirects?.some((r) => r.source === from && r.destination === '/tools/peepless/')
 check(redirect('/') && redirect('/tools/peepless'), 'vercel.json: redirect / and /tools/peepless to /tools/peepless/')
-check(!v.rewrites, 'vercel.json: no rewrites; every page is a real file')
+// Pages are real files; the only rewrites send the site's own counter and stats paths to its functions.
+check(
+  (v.rewrites ?? []).every((r) => /^\/tools\/peepless\/api\/[a-z]+\/$/.test(r.source) && /^\/api\/[a-z]+$/.test(r.destination)),
+  'vercel.json: rewrites only for /tools/peepless/api/<name>/ to /api/<name>; every page is a real file',
+)
 
 check(existsSync(join(out, 'index.html')), 'dist/tools/peepless/index.html is missing: is build.outDir still dist/tools/peepless?')
 check(existsSync(join(site, 'dist/404.html')), 'dist/404.html is missing')

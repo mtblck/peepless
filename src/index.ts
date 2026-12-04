@@ -71,7 +71,6 @@ export interface Peepless<E extends string = string> {
   readonly reason: Reason | null
 }
 
-const HUMAN_KEY = 'peepless:human'
 /** track() calls held until start(); more than this before start are dropped. */
 const MAX_QUEUE = 20
 
@@ -121,6 +120,8 @@ export function start<E extends string = string>(opts: PeeplessOptions): Peeples
 
   // Engaged visit: once per arrival, on the first real input or after time on screen.
   const session = storage('sessionStorage')
+  // Per project: two apps on one origin (example.com/ and example.com/tools/x/) keep their own.
+  const HUMAN_KEY = `peepless:human:${opts.project}`
   let engagedPending = false
   const engaged = () => {
     if (!engagedPending) return

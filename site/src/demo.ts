@@ -1,5 +1,6 @@
 // The demo form: build a beacon the way a visitor's browser would, POST it to the real
 // handler, and show the request, the answer, the counters and what was forgotten.
+import { track } from 'peepless'
 import { PROJECT, send } from './handler'
 import { ledger } from './ledger'
 import { $, esc, today } from './lib'
@@ -42,6 +43,8 @@ async function sendDemo(e?: Event) {
   wire.textContent = `POST /api/peepless HTTP/1.1\nOrigin: ${v('dOrigin')}\nContent-Type: text/plain;charset=UTF-8\n${country ? `x-vercel-ip-country: ${country.toUpperCase()}\n` : ''}User-Agent: ${v('dUa')}\n\n${JSON.stringify(b)}`
   const r = await send(b, { origin: v('dOrigin'), country, ua: v('dUa'), address: '203.0.113.7' })
   rst.textContent = String(r.status)
+  // The demo's beacon goes to a handler in this page; this counts that someone tried it, once a page load.
+  if (e) track('sent_demo_beacon', 'demo')
   rst.classList.toggle('bad', r.status !== 204)
   rmsg.textContent =
     r.status === 204

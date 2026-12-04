@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.0
+
+0.5 is the site: [mattblack.space/tools/peepless](https://mattblack.space/tools/peepless/). Nothing in the
+package's API changes.
+
+- The reference is generated: the HTTP half from `openapi.yaml` (with every replayed example and what it counts),
+  the functions from the package's own source and doc comments. The counters page is `docs/counters.md`.
+- The site counts itself with peepless and shows its own last 30 days on a public stats page, from a small
+  endpoint on `readCounts` and `summarize` that folds countries with fewer than 10 visits into "others".
+- `homepage` in `package.json` points at the site.
+- The CHANGELOG, README, `llms.txt` and `SECURITY.md` open on the site as appendices.
+- Fixed: the client keeps its engaged-visit state per project, so two apps on one origin
+  (`example.com/` and `example.com/tools/x/`) no longer share it and miss each other's `human`.
+
 ## 0.4.0
 
 0.4 runs anywhere, for real.

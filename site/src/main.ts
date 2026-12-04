@@ -7,9 +7,14 @@ import '@fontsource/inter/latin-600.css'
 import '@fontsource/jetbrains-mono/latin-400.css'
 import '@fontsource/jetbrains-mono/latin-500.css'
 import './styles.css'
+import { start, track } from 'peepless'
+import { COUNTED } from './counted'
 import { $, $$ } from './lib'
 
 const root = document.documentElement
+
+// The site counts itself with peepless, on mattblack.space only: daily totals, nothing about you.
+start({ project: COUNTED.project, host: COUNTED.host, endpoint: COUNTED.endpoint, routes: COUNTED.routes })
 
 // Theme: follows the system until chosen, then remembered on this device only.
 $('#theme').addEventListener('click', () => {
@@ -36,6 +41,7 @@ document.addEventListener('click', async (e) => {
   try {
     await navigator.clipboard.writeText(text)
     b.textContent = 'Copied'
+    if (b.dataset.event) track(b.dataset.event)
   } catch {
     b.textContent = 'Select and copy'
   }
