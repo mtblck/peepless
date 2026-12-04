@@ -46,7 +46,7 @@ for (const p of pages) {
   }
   check(!/https:\/\/fonts\.(googleapis|gstatic)\.com/.test(html), `${rel}: fonts must be self-hosted`)
 }
-check(pages.length >= 13, `expected at least 13 pages with dist/404.html, built ${pages.length}`)
+check(pages.length >= 15, `expected at least 15 pages with dist/404.html, built ${pages.length}`)
 
 if (fail.length) {
   console.error(`hosting:check failed:\n- ${fail.join('\n- ')}`)
