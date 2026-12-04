@@ -12,7 +12,7 @@ function setup(extra: Parameters<typeof createHandler>[0] extends infer O ? Part
   })
   const send = (body: unknown, headers: Record<string, string> = {}) =>
     handler(
-      new Request('https://example.com/api/tallyjar', {
+      new Request('https://example.com/api/peepless', {
         method: 'POST',
         headers: { origin: 'https://example.com', 'user-agent': SAFARI, 'x-forwarded-for': '203.0.113.9', ...headers },
         body: typeof body === 'string' ? body : JSON.stringify(body),
@@ -86,13 +86,13 @@ describe('createHandler', () => {
     const { send, handler } = setup()
     const r = await send({ project: 'my-app', event: 'human' })
     expect(r.headers.get('access-control-allow-origin')).toBe('https://example.com')
-    expect((await handler(new Request('https://example.com/api/tallyjar'))).status).toBe(405)
-    expect((await handler(new Request('https://example.com/api/tallyjar', { method: 'OPTIONS', headers: { origin: 'https://example.com' } }))).status).toBe(204)
+    expect((await handler(new Request('https://example.com/api/peepless'))).status).toBe(405)
+    expect((await handler(new Request('https://example.com/api/peepless', { method: 'OPTIONS', headers: { origin: 'https://example.com' } }))).status).toBe(204)
   })
 
   it('answers 500 when the store fails, without the details', async () => {
     const handler = createHandler({ projects: { a: { origin: 'https://a.test' } }, store: { add: () => Promise.reject(new Error('secret detail')) } })
-    const r = await handler(new Request('https://a.test/api/tallyjar', { method: 'POST', headers: { origin: 'https://a.test' }, body: '{"project":"a","event":"human"}' }))
+    const r = await handler(new Request('https://a.test/api/peepless', { method: 'POST', headers: { origin: 'https://a.test' }, body: '{"project":"a","event":"human"}' }))
     expect(r.status).toBe(500)
     expect(await r.text()).not.toContain('secret')
   })
@@ -143,12 +143,12 @@ describe('helpers', () => {
 })
 
 describe('supabaseStore', () => {
-  it('calls tallyjar_add, with a legacy JWT key in both headers and a secret key in apikey only', async () => {
+  it('calls peepless_add, with a legacy JWT key in both headers and a secret key in apikey only', async () => {
     const calls: { url: string; init: RequestInit }[] = []
     const fake = (async (url: string, init: RequestInit) => (calls.push({ url, init }), new Response(null, { status: 204 }))) as unknown as typeof fetch
     await supabaseStore({ url: 'https://ref.supabase.co/', key: 'eyJhbGc.x.y', fetch: fake }).add('my-app', ['pageview', 'visit'], '2026-12-04')
     await supabaseStore({ url: 'https://ref.supabase.co', key: 'sb_secret_abc', fetch: fake }).add('my-app', ['human'], '2026-12-04')
-    expect(calls[0].url).toBe('https://ref.supabase.co/rest/v1/rpc/tallyjar_add')
+    expect(calls[0].url).toBe('https://ref.supabase.co/rest/v1/rpc/peepless_add')
     expect(JSON.parse(calls[0].init.body as string)).toEqual({ p_project: 'my-app', p_counters: ['pageview', 'visit'], p_day: '2026-12-04' })
     expect((calls[0].init.headers as Record<string, string>).Authorization).toBe('Bearer eyJhbGc.x.y')
     expect((calls[1].init.headers as Record<string, string>).Authorization).toBeUndefined()

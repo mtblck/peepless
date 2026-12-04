@@ -52,11 +52,11 @@ describe('start', () => {
     expect(sent).toEqual([{ project: 'inlay', event: 'pageview', route: '/app/*', visit: true, ref: 'www.google.com' }])
   })
 
-  it('sends to /api/tallyjar unless told otherwise', async () => {
+  it('sends to /api/peepless unless told otherwise', async () => {
     mod.start(opts)
     mod = await fresh()
-    mod.start({ ...opts, endpoint: 'https://abc.supabase.co/functions/v1/tallyjar' })
-    expect(urls).toEqual(['/api/tallyjar', 'https://abc.supabase.co/functions/v1/tallyjar'])
+    mod.start({ ...opts, endpoint: 'https://abc.supabase.co/functions/v1/peepless' })
+    expect(urls).toEqual(['/api/peepless', 'https://abc.supabase.co/functions/v1/peepless'])
   })
 
   it('starts once: a second call counts nothing twice', () => {
@@ -112,8 +112,8 @@ describe('start', () => {
 })
 
 describe('opting out', () => {
-  it('?tallyjar-ignore remembers this device, leaves the address bar clean and stops every count', () => {
-    history.replaceState(null, '', '/app/?tallyjar-ignore#top')
+  it('?peepless-ignore remembers this device, leaves the address bar clean and stops every count', () => {
+    history.replaceState(null, '', '/app/?peepless-ignore#top')
     mod.start(opts)
     expect(location.pathname + location.search + location.hash).toBe('/app/#top')
     expect(mod.ignored()).toBe(true)
@@ -121,9 +121,9 @@ describe('opting out', () => {
     expect(sent).toEqual([])
   })
 
-  it('?tallyjar-ignore=off counts this device again', async () => {
-    localStorage.setItem('tallyjar:ignore', '1')
-    history.replaceState(null, '', '/app/?tallyjar-ignore=off')
+  it('?peepless-ignore=off counts this device again', async () => {
+    localStorage.setItem('peepless:ignore', '1')
+    history.replaceState(null, '', '/app/?peepless-ignore=off')
     mod.start(opts)
     expect(mod.ignored()).toBe(false)
     expect(sent).toHaveLength(1)

@@ -1,19 +1,19 @@
 /**
- * The drop-in build: copy dist/tallyjar.js into the app's public/ folder and load it
+ * The drop-in build: copy dist/peepless.js into the app's public/ folder and load it
  * same-origin, so a `script-src 'self'` CSP needs nothing new:
  *
- *   <script src="/tallyjar.js" data-project="my-app" data-host="example.com"
+ *   <script src="/peepless.js" data-project="my-app" data-host="example.com"
  *           data-routes="/ /app/* /docs/*" defer></script>
  *
- * Optional: data-endpoint (default /api/tallyjar) and data-ignore-param (default tallyjar-ignore).
+ * Optional: data-endpoint (default /api/peepless) and data-ignore-param (default peepless-ignore).
  *
- * Then `window.tallyjar.track('copied')` from anywhere on the page.
+ * Then `window.peepless.track('copied')` from anywhere on the page.
  */
 import { start, track } from './index'
 
 declare global {
   interface Window {
-    tallyjar?: { track: typeof track }
+    peepless?: { track: typeof track }
   }
 }
 
@@ -28,4 +28,4 @@ if (d?.project && d.host) {
     routes: d.routes ? d.routes.split(/\s+/).filter(Boolean) : undefined,
   })
 }
-window.tallyjar = { track }
+window.peepless = { track }

@@ -7,6 +7,6 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: false,
     target: 'es2020',
-    lib: { entry: 'src/auto.ts', formats: ['iife'], name: 'tallyjarAuto', fileName: () => 'tallyjar.js' },
+    lib: { entry: 'src/auto.ts', formats: ['iife'], name: 'peeplessAuto', fileName: () => 'peepless.js' },
   },
 })

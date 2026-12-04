@@ -1,8 +1,8 @@
-# tallyjar
+# peepless
 
-Privacy-first analytics for small apps, on npm as `tallyjar`. Public repo, MIT.
+Privacy-first analytics for small apps, on npm as `peepless`. Public repo, MIT.
 Matt's apps count through it into the dashboard (mtblck/dashboard, docs/events.md, ADR 0033);
-anyone else uses `tallyjar/server` and a starter. README is the front door; `llms.txt` is the
+anyone else uses `peepless/server` and a starter. README is the front door; `llms.txt` is the
 recipe AI coding tools follow, so keep the two in step with the code.
 
 ## Commands
@@ -20,7 +20,7 @@ use npm 11 (`npx npm@11 install`): npm 10 crashes resolving jsdom's optional pee
   prerendered or on an opted-out device; the server drops named bots by User-Agent (only a positive
   match: a missing UA may be a proxy's doing). `human` is an engaged visit.
 - **Country from the host's header only** (`countryOf`): never an IP lookup, only on a visit.
-- **Client stays tiny and dependency-free:** `npm run size` holds `dist/tallyjar.js` under 2 KB gzipped.
+- **Client stays tiny and dependency-free:** `npm run size` holds `dist/peepless.js` under 2 KB gzipped.
 - **Server is web-standard Request → Response** with no Node-only APIs, so one handler runs on
   Next.js, Vercel, Netlify, Cloudflare, Deno and Supabase Edge Functions.
 - **Wire format is shared with mtblck/dashboard's `/boards/api/events`.** Don't change the beacon body

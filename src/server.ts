@@ -1,5 +1,5 @@
 /**
- * tallyjar/server: the counter end of tallyjar, as one web-standard handler
+ * peepless/server: the counter end of peepless, as one web-standard handler
  * (Request → Response), so it runs unchanged in a Next.js route, a Vercel or
  * Netlify function, a Supabase Edge Function, Deno, Bun or Cloudflare Workers.
  *
@@ -134,23 +134,23 @@ export const utcDay = (now = new Date()) => now.toISOString().slice(0, 10)
  */
 export function checkProjects(projects: Record<string, ProjectConfig>): void {
   for (const [name, p] of Object.entries(projects)) {
-    if (!PROJECT.test(name)) throw new Error(`tallyjar: project "${name}" must be lowercase letters, digits and dashes.`)
+    if (!PROJECT.test(name)) throw new Error(`peepless: project "${name}" must be lowercase letters, digits and dashes.`)
     const origins = typeof p.origin === 'string' ? [p.origin] : p.origin
-    if (!origins.length) throw new Error(`tallyjar: project "${name}" needs an origin.`)
+    if (!origins.length) throw new Error(`peepless: project "${name}" needs an origin.`)
     for (const o of origins) {
       let u: URL
       try {
         u = new URL(o)
       } catch {
-        throw new Error(`tallyjar: "${o}" (project "${name}") is not a URL like https://example.com.`)
+        throw new Error(`peepless: "${o}" (project "${name}") is not a URL like https://example.com.`)
       }
-      if (u.origin !== o.replace(/\/+$/, '')) throw new Error(`tallyjar: give "${name}" an origin only (${u.origin}), with no path.`)
+      if (u.origin !== o.replace(/\/+$/, '')) throw new Error(`peepless: give "${name}" an origin only (${u.origin}), with no path.`)
     }
     for (const r of p.routes ?? []) {
-      if (!ROUTE.test(r)) throw new Error(`tallyjar: route "${r}" (project "${name}") must start with / and use letters, digits and - _ . / * [ ] only.`)
+      if (!ROUTE.test(r)) throw new Error(`peepless: route "${r}" (project "${name}") must start with / and use letters, digits and - _ . / * [ ] only.`)
     }
     for (const e of p.events ?? []) {
-      if (!EVENT.test(e) || BUILT_IN.has(e)) throw new Error(`tallyjar: event "${e}" (project "${name}") must be lowercase letters, digits and underscores, and not pageview, visit or human.`)
+      if (!EVENT.test(e) || BUILT_IN.has(e)) throw new Error(`peepless: event "${e}" (project "${name}") must be lowercase letters, digits and underscores, and not pageview, visit or human.`)
     }
   }
 }
@@ -162,7 +162,7 @@ const respond = (status: number, cors: Record<string, string> = {}, error?: stri
   })
 
 /**
- * The counter endpoint. POST a beacon from tallyjar's client; anything else is refused.
+ * The counter endpoint. POST a beacon from peepless's client; anything else is refused.
  * Successful and silently-dropped beacons (bots, over the limit) both answer 204, so a
  * bot learns nothing from the reply.
  */
@@ -228,7 +228,7 @@ export function createHandler(opts: HandlerOptions): (req: Request) => Promise<R
     try {
       await opts.store.add(name, counters, utcDay())
     } catch (e) {
-      console.error('[tallyjar]', e instanceof Error ? e.message : e)
+      console.error('[peepless]', e instanceof Error ? e.message : e)
       return respond(500, cors, 'could not count')
     }
     return respond(204, cors)
@@ -236,12 +236,12 @@ export function createHandler(opts: HandlerOptions): (req: Request) => Promise<R
 }
 
 /**
- * Counts in Supabase, through the `tallyjar_add` function in
+ * Counts in Supabase, through the `peepless_add` function in
  * starters/supabase/schema.sql. Use the service-role or a secret key, on the server only.
  */
 export function supabaseStore(opts: { url: string; key: string; fetch?: typeof fetch }): Store {
   const f = opts.fetch ?? fetch
-  const endpoint = `${opts.url.replace(/\/+$/, '')}/rest/v1/rpc/tallyjar_add`
+  const endpoint = `${opts.url.replace(/\/+$/, '')}/rest/v1/rpc/peepless_add`
   // Legacy service_role keys are JWTs and go in Authorization too; new sb_secret_ keys go in apikey alone.
   const headers: Record<string, string> = { apikey: opts.key, 'Content-Type': 'application/json' }
   if (opts.key.startsWith('eyJ')) headers.Authorization = `Bearer ${opts.key}`

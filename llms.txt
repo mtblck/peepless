@@ -1,19 +1,19 @@
-# tallyjar
+# peepless
 
-> Privacy-first analytics: daily totals of page views, visits, sources, countries, engaged ("human") visits and named events. No cookies, IDs, IPs, URLs or user agents are stored. A ~1.4 KB browser client (`tallyjar`) posts beacons to a server handler (`tallyjar/server`), which adds +1 to daily counters in one Supabase table.
+> Privacy-first analytics: daily totals of page views, visits, sources, countries, engaged ("human") visits and named events. No cookies, IDs, IPs, URLs or user agents are stored. A ~1.4 KB browser client (`peepless`) posts beacons to a server handler (`peepless/server`), which adds +1 to daily counters in one Supabase table.
 
-These are instructions for an AI coding assistant adding tallyjar to an app. Follow them exactly. Ask the user only for what's missing: the site's production URL and the actions to count.
+These are instructions for an AI coding assistant adding peepless to an app. Follow them exactly. Ask the user only for what's missing: the site's production URL and the actions to count.
 
 ## Steps
 
-1. Install: `npm install tallyjar`.
+1. Install: `npm install peepless`.
 
-2. Database (Supabase): run the SQL from https://unpkg.com/tallyjar/starters/supabase/schema.sql once (Lovable/Bolt: as a new migration). Don't edit it, and don't expose the `tallyjar` schema in the API settings. It creates `tallyjar.counts` and the server-only functions `tallyjar_add` and `tallyjar_counts`.
+2. Database (Supabase): run the SQL from https://unpkg.com/peepless/starters/supabase/schema.sql once (Lovable/Bolt: as a new migration). Don't edit it, and don't expose the `peepless` schema in the API settings. It creates `peepless.counts` and the server-only functions `peepless_add` and `peepless_counts`.
 
 3. Endpoint. Choose ONE:
-   - Next.js (App Router): create `app/api/tallyjar/route.ts` from https://unpkg.com/tallyjar/starters/nextjs/app/api/tallyjar/route.ts. Its env vars are SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY. They are server-only: never prefix them with NEXT_PUBLIC_ or VITE_, and never import this file into client code.
-   - Vite/React SPA on Supabase (Lovable, Bolt, plain Vite): create `supabase/functions/tallyjar/index.ts` from https://unpkg.com/tallyjar/starters/supabase/functions/tallyjar/index.ts and deploy it with JWT verification OFF (`supabase functions deploy tallyjar --no-verify-jwt`, or `verify_jwt = false` under `[functions.tallyjar]` in supabase/config.toml). The client's endpoint is then `https://<project-ref>.supabase.co/functions/v1/tallyjar`.
-   - Any other server with web-standard Request/Response (Remix, SvelteKit, Astro, Hono, Workers): `export` a POST (and OPTIONS) route at `/api/tallyjar` that calls `createHandler({...})(request)`.
+   - Next.js (App Router): create `app/api/peepless/route.ts` from https://unpkg.com/peepless/starters/nextjs/app/api/peepless/route.ts. Its env vars are SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY. They are server-only: never prefix them with NEXT_PUBLIC_ or VITE_, and never import this file into client code.
+   - Vite/React SPA on Supabase (Lovable, Bolt, plain Vite): create `supabase/functions/peepless/index.ts` from https://unpkg.com/peepless/starters/supabase/functions/peepless/index.ts and deploy it with JWT verification OFF (`supabase functions deploy peepless --no-verify-jwt`, or `verify_jwt = false` under `[functions.peepless]` in supabase/config.toml). The client's endpoint is then `https://<project-ref>.supabase.co/functions/v1/peepless`.
+   - Any other server with web-standard Request/Response (Remix, SvelteKit, Astro, Hono, Workers): `export` a POST (and OPTIONS) route at `/api/peepless` that calls `createHandler({...})(request)`.
 
    In that file, set `projects` to `{ '<slug>': { origin: '<https://production-origin>', events: [<event names>], routes: [<page patterns>] } }`. The slug is lowercase letters, digits and dashes. The origin is scheme and host only, with no path and no trailing slash. Event names are lowercase snake_case, and never `pageview`, `visit` or `human`.
 
@@ -22,30 +22,30 @@ These are instructions for an AI coding assistant adding tallyjar to an app. Fol
    - Next.js App Router: in a `'use client'` component with `useEffect(() => { start(...) }, [])`, rendered once from the root layout.
 
    ```ts
-   import { start } from 'tallyjar'
+   import { start } from 'peepless'
    start({ project: '<slug>', host: '<production hostname, no https://, no www.>', routes: [<same patterns as the server>] /*, endpoint: '<Edge Function URL>' when using Supabase Edge Functions */ })
    ```
 
    Route patterns are "/" for one exact path, "/blog/*" for everything under /blog, and "/posts/[id]" for one dynamic segment. Use the app's real page types. Leave routes out if unsure.
 
-5. Events: where an action finishes successfully (not when a button is clicked), add `import { track } from 'tallyjar'` and `track('<event>')`. Add every event name to `events` on the server, or it's refused. To count something once per item per page load, pass a key: `track('exported', fileId)`. The key never leaves the browser.
+5. Events: where an action finishes successfully (not when a button is clicked), add `import { track } from 'peepless'` and `track('<event>')`. Add every event name to `events` on the server, or it's refused. To count something once per item per page load, pass a key: `track('exported', fileId)`. The key never leaves the browser.
 
-6. CSP: if the app sets a Content-Security-Policy and uses the Edge Function, add its URL to `connect-src`. The no-bundler script, `public/tallyjar.js`, needs no CSP change.
+6. CSP: if the app sets a Content-Security-Policy and uses the Edge Function, add its URL to `connect-src`. The no-bundler script, `public/peepless.js`, needs no CSP change.
 
-7. Privacy page: if the app has one, add: "We count visits with tallyjar, which keeps daily totals only: how many pages were viewed, which sites and countries visits came from, and how many times features were used. No cookies, identifiers, IP addresses or browsing history are stored."
+7. Privacy page: if the app has one, add: "We count visits with peepless, which keeps daily totals only: how many pages were viewed, which sites and countries visits came from, and how many times features were used. No cookies, identifiers, IP addresses or browsing history are stored."
 
 ## Don'ts
 
 - Don't send user IDs, emails, file names, search terms or URLs as event names, and don't add new fields to the beacon. The server ignores them, and the privacy promise depends on it.
 - Don't call `start` on the server or more than once.
 - Don't put the service-role key in client code or a public env var.
-- Don't wrap tallyjar in a cookie banner: it sets no cookies and stores nothing about a person.
+- Don't wrap peepless in a cookie banner: it sets no cookies and stores nothing about a person.
 
 ## Testing
 
-Nothing is counted on localhost, on preview URLs, or in Playwright/Puppeteer (navigator.webdriver). To see it working, open the live site and check the network tab for a POST to the endpoint with status 204. Or run `select * from tallyjar.counts order by day desc` in Supabase. Add `?tallyjar-ignore` to the live URL once to stop counting your own device.
+Nothing is counted on localhost, on preview URLs, or in Playwright/Puppeteer (navigator.webdriver). To see it working, open the live site and check the network tab for a POST to the endpoint with status 204. Or run `select * from peepless.counts order by day desc` in Supabase. Add `?peepless-ignore` to the live URL once to stop counting your own device.
 
 ## Reference
 
-- README: https://github.com/mtblck/tallyjar#readme
+- README: https://github.com/mtblck/peepless#readme
 - Counters: pageview, visit, human, from:<source>, country:<cc>, page:<pattern>, and your events.

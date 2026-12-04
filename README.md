@@ -1,8 +1,8 @@
-# tallyjar
+# peepless
 
-Privacy-first analytics for your vibe-coded app.
+Privacy-first analytics for your vibe-coded app. Analytics that doesn't peep.
 
-tallyjar counts what you actually want to know (how many people came, where
+Peepless counts what you actually want to know (how many people came, where
 from, which countries, and whether they used the thing) and keeps **daily
 totals only**. There's no cookie, no visitor ID and no session. It never
 stores an IP address, a URL or a user agent. Since there's nothing about any
@@ -27,8 +27,8 @@ fakes the `Origin` header from a script can add counts, up to the rate limit.
 
 Paste this into Lovable, Bolt, Cursor, Claude Code or similar:
 
-> Add privacy-first analytics with the `tallyjar` npm package. Follow
-> https://unpkg.com/tallyjar/llms.txt exactly. My site is
+> Add privacy-first analytics with the `peepless` npm package. Follow
+> https://unpkg.com/peepless/llms.txt exactly. My site is
 > `https://example.com`. Count these actions: `signed_up`, `exported`.
 
 [`llms.txt`](llms.txt) is the whole recipe, written for coding assistants. It
@@ -41,21 +41,21 @@ to change.
 
 In your Supabase project, open the SQL editor and run
 [`starters/supabase/schema.sql`](starters/supabase/schema.sql). It creates a
-`tallyjar.counts` table that the public API can't reach. Only your server can
-write to it, through the `tallyjar_add` function.
+`peepless.counts` table that the public API can't reach. Only your server can
+write to it, through the `peepless_add` function.
 
 ### 2. Add the endpoint
 
 Pick the one that fits your app:
 
 - **Next.js** (on Vercel or anywhere else): copy
-  [`starters/nextjs/app/api/tallyjar/route.ts`](starters/nextjs/app/api/tallyjar/route.ts)
-  to `app/api/tallyjar/route.ts`. Then set `SUPABASE_URL` and
+  [`starters/nextjs/app/api/peepless/route.ts`](starters/nextjs/app/api/peepless/route.ts)
+  to `app/api/peepless/route.ts`. Then set `SUPABASE_URL` and
   `SUPABASE_SERVICE_ROLE_KEY` as server-only environment variables.
 - **A Vite or React app on Supabase** (Lovable, Bolt): copy
-  [`starters/supabase/functions/tallyjar/index.ts`](starters/supabase/functions/tallyjar/index.ts)
-  to `supabase/functions/tallyjar/index.ts`. Deploy it with
-  `supabase functions deploy tallyjar --no-verify-jwt`. Supabase provides its
+  [`starters/supabase/functions/peepless/index.ts`](starters/supabase/functions/peepless/index.ts)
+  to `supabase/functions/peepless/index.ts`. Deploy it with
+  `supabase functions deploy peepless --no-verify-jwt`. Supabase provides its
   URL and key automatically.
 
 In either file, list your site's origin and the events it may count:
@@ -69,17 +69,17 @@ projects: {
 ### 3. Start counting
 
 ```sh
-npm install tallyjar
+npm install peepless
 ```
 
 ```ts
-import { start, track } from 'tallyjar'
+import { start, track } from 'peepless'
 
 start({
   project: 'my-app',
   host: 'example.com', // counts only here: not on localhost or preview URLs
   routes: ['/', '/blog/*', '/app/*'], // optional: page types, never the real path
-  // endpoint: 'https://<ref>.supabase.co/functions/v1/tallyjar', // with the Edge Function
+  // endpoint: 'https://<ref>.supabase.co/functions/v1/peepless', // with the Edge Function
 })
 
 // Later, when someone finishes the thing your app is for:
@@ -91,15 +91,15 @@ Call `start` once, as early as you can, such as in `main.tsx` or your root
 layout's client component. It counts the first page and every client-side
 navigation after it.
 
-**No bundler?** Copy `node_modules/tallyjar/dist/tallyjar.js` into your
+**No bundler?** Copy `node_modules/peepless/dist/peepless.js` into your
 `public/` folder and load it from your own site:
 
 ```html
-<script src="/tallyjar.js" data-project="my-app" data-host="example.com" data-routes="/ /blog/* /app/*" defer></script>
+<script src="/peepless.js" data-project="my-app" data-host="example.com" data-routes="/ /blog/* /app/*" defer></script>
 ```
 
-Then call `window.tallyjar.track('exported')`. Use `data-endpoint` if the
-endpoint isn't at `/api/tallyjar`.
+Then call `window.peepless.track('exported')`. Use `data-endpoint` if the
+endpoint isn't at `/api/peepless`.
 
 ## What gets counted
 
@@ -121,13 +121,13 @@ above, then forgets them.
 
 The country comes from the header your host already sets (`x-vercel-ip-country`
 on Vercel, `cf-ipcountry` on Cloudflare, `cloudfront-viewer-country` on AWS).
-tallyjar never looks up an IP address. Pass `country: () => null` to
+peepless never looks up an IP address. Pass `country: () => null` to
 `createHandler` to count no countries.
 
 ### Reading your numbers
 
 ```sql
-select counter, sum(count) from tallyjar.counts
+select counter, sum(count) from peepless.counts
 where day > current_date - 30 group by counter order by 2 desc;
 ```
 
@@ -144,8 +144,8 @@ The client sends nothing in these cases:
   as Playwright, Puppeteer or Selenium.
 - **Before a prerendered page is shown:** it waits until someone actually
   sees it.
-- **From an opted-out device:** visit any page with `?tallyjar-ignore` once
-  (`?tallyjar-ignore=off` undoes it). This is handy for your own devices. The
+- **From an opted-out device:** visit any page with `?peepless-ignore` once
+  (`?peepless-ignore=off` undoes it). This is handy for your own devices. The
   choice is kept in that site's local storage and is never sent. You can
   rename the parameter with `ignoreParam`.
 
@@ -157,7 +157,7 @@ is held in memory for that minute.
 ## Server API
 
 ```ts
-import { createHandler, supabaseStore, memoryStore } from 'tallyjar/server'
+import { createHandler, supabaseStore, memoryStore } from 'peepless/server'
 
 const handler = createHandler({
   projects: { 'my-app': { origin: 'https://example.com', events: ['exported'], routes: ['/', '/blog/*'] } },
@@ -176,7 +176,7 @@ so a typo fails at deploy time instead of silently counting nothing.
 
 Something like this is accurate:
 
-> We count visits with tallyjar, which keeps daily totals only: how many pages
+> We count visits with peepless, which keeps daily totals only: how many pages
 > were viewed, which sites and countries visits came from, and how many times
 > features were used. No cookies, identifiers, IP addresses or browsing history
 > are stored, and nothing is shared with anyone else.

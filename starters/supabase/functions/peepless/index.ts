@@ -1,16 +1,16 @@
-// tallyjar's counter as a Supabase Edge Function.
+// peepless's counter as a Supabase Edge Function.
 //
-//   supabase functions deploy tallyjar --no-verify-jwt
+//   supabase functions deploy peepless --no-verify-jwt
 //
 // --no-verify-jwt is needed because beacons carry no Supabase key; the handler checks
 // the Origin instead. Then point the client at it:
 //   start({ project: 'my-app', host: 'example.com',
-//           endpoint: 'https://<project-ref>.supabase.co/functions/v1/tallyjar' })
+//           endpoint: 'https://<project-ref>.supabase.co/functions/v1/peepless' })
 // and add that URL to connect-src if the site has a Content-Security-Policy.
 //
 // Visits are counted by country only when the request carries a country header
 // (Vercel, Cloudflare, CloudFront). Where it doesn't, they show as country:xx.
-import { createHandler, supabaseStore } from 'npm:tallyjar@0/server'
+import { createHandler, supabaseStore } from 'npm:peepless@0/server'
 
 const handler = createHandler({
   projects: {

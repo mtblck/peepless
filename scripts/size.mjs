@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 
 const BUDGET = 2048
-const file = new URL('../dist/tallyjar.js', import.meta.url)
+const file = new URL('../dist/peepless.js', import.meta.url)
 const size = gzipSync(readFileSync(file)).length
-console.log(`dist/tallyjar.js: ${size} bytes gzipped (budget ${BUDGET})`)
+console.log(`dist/peepless.js: ${size} bytes gzipped (budget ${BUDGET})`)
 if (size > BUDGET) process.exit(1)

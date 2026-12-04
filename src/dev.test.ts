@@ -8,6 +8,6 @@ it('says once on localhost why nothing is counted, and sends nothing', () => {
   Object.defineProperty(navigator, 'sendBeacon', { configurable: true, value: beacon })
   const info = vi.spyOn(console, 'info').mockImplementation(() => {})
   start({ project: 'my-app', host: 'example.com' })
-  expect(info).toHaveBeenCalledWith('tallyjar: not counting here (not the live site); it counts only on example.com.')
+  expect(info).toHaveBeenCalledWith('peepless: not counting here (not the live site); it counts only on example.com.')
   expect(beacon).not.toHaveBeenCalled()
 })

@@ -1,6 +1,6 @@
 /**
- * tallyjar: cookieless, privacy-first counts for a web app, sent to a counter
- * that keeps daily totals only (`tallyjar/server`, or any endpoint that takes
+ * peepless: cookieless, privacy-first counts for a web app, sent to a counter
+ * that keeps daily totals only (`peepless/server`, or any endpoint that takes
  * the same small JSON body).
  *
  * What leaves the browser, and only on the app's real hostname: the project's
@@ -11,21 +11,21 @@
  *
  * Guards: nothing is sent from automated browsers (navigator.webdriver), from a
  * prerendered page nobody has seen yet, or from a device opted out with
- * `?tallyjar-ignore` (undo with `?tallyjar-ignore=off`; the name is `ignoreParam`).
+ * `?peepless-ignore` (undo with `?peepless-ignore=off`; the name is `ignoreParam`).
  */
 
-export interface TallyOptions {
+export interface PeeplessOptions {
   /** The project's name as the counter knows it, e.g. "inlay": lowercase letters, digits and dashes. */
   project: string
   /** The production hostname, e.g. "inlaytrace.com" ("www." is allowed too). Anywhere else, nothing is sent. */
   host: string
   /**
-   * Where the counts go. Default "/api/tallyjar", same-origin. A full URL (a Supabase
+   * Where the counts go. Default "/api/peepless", same-origin. A full URL (a Supabase
    * Edge Function, say) works too: the beacon is a plain-text POST, so no CORS preflight,
    * but a Content-Security-Policy must allow it in `connect-src`.
    */
   endpoint?: string
-  /** The query parameter that opts a device out (`?name`) or back in (`?name=off`). Default "tallyjar-ignore". */
+  /** The query parameter that opts a device out (`?name`) or back in (`?name=off`). Default "peepless-ignore". */
   ignoreParam?: string
   /**
    * Page-type patterns, the same list as the server's `routes`: "/" exact, "/docs/*" for
@@ -37,17 +37,17 @@ export interface TallyOptions {
   engagedAfterMs?: number
 }
 
-export interface Tally {
+export interface Peepless {
   /** Count a "used it" event (one the counter lists for this project). With `key`, at most once per key per page load. */
   track(event: string, key?: string): void
 }
 
-const IGNORE_KEY = 'tallyjar:ignore'
-const HUMAN_KEY = 'tallyjar:human'
+const IGNORE_KEY = 'peepless:ignore'
+const HUMAN_KEY = 'peepless:human'
 const OTHER_ROUTE = '/_other'
 
-const noop: Tally = { track() {} }
-let current: Tally = noop
+const noop: Peepless = { track() {} }
+let current: Peepless = noop
 let started = false
 
 /** Read or write storage without ever throwing (private windows, blocked site data). */
@@ -74,10 +74,10 @@ function set(s: Storage | null, k: string, v: string | null) {
   }
 }
 
-export const DEFAULT_ENDPOINT = '/api/tallyjar'
-export const DEFAULT_IGNORE_PARAM = 'tallyjar-ignore'
+export const DEFAULT_ENDPOINT = '/api/peepless'
+export const DEFAULT_IGNORE_PARAM = 'peepless-ignore'
 
-/** Reads `?tallyjar-ignore` (and `=off`), remembers it on this device, and takes it out of the address bar. */
+/** Reads `?peepless-ignore` (and `=off`), remembers it on this device, and takes it out of the address bar. */
 export function readIgnoreParam(loc: Location = location, param = DEFAULT_IGNORE_PARAM): void {
   const url = new URL(loc.href)
   if (!url.searchParams.has(param)) return
@@ -124,7 +124,7 @@ export function blocked(host: string): string | null {
  * Starts counting: a page view now (or once a prerendered page is shown) and on
  * every client-side navigation, and one engaged visit per arrival. Call once.
  */
-export function start(opts: TallyOptions): Tally {
+export function start(opts: PeeplessOptions): Peepless {
   if (typeof window === 'undefined') return noop
   // A second call (React StrictMode, a hot reload, a stray import) would count every page twice.
   if (started) return current
@@ -133,7 +133,7 @@ export function start(opts: TallyOptions): Tally {
   const why = blocked(opts.host)
   if (why) {
     // One line in development, so "nothing shows up" isn't a mystery; silent everywhere else.
-    if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) console.info(`tallyjar: not counting here (${why}); it counts only on ${opts.host}.`)
+    if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) console.info(`peepless: not counting here (${why}); it counts only on ${opts.host}.`)
     return (current = noop)
   }
 

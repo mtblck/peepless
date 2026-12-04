@@ -1,8 +1,8 @@
-// tallyjar's counter as a Next.js route handler: app/api/tallyjar/route.ts.
-// The client's default endpoint is /api/tallyjar, so start() needs no endpoint option.
+// peepless's counter as a Next.js route handler: app/api/peepless/route.ts.
+// The client's default endpoint is /api/peepless, so start() needs no endpoint option.
 // Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (server-only; never NEXT_PUBLIC_).
 // On Vercel, visits are counted by country from the x-vercel-ip-country header.
-import { createHandler, supabaseStore } from 'tallyjar/server'
+import { createHandler, supabaseStore } from 'peepless/server'
 
 const handler = createHandler({
   projects: {
