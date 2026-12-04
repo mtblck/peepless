@@ -73,6 +73,18 @@ for (const scheme of ['light', 'dark']) {
   }
 }
 
+// The day counting began: the endpoint answers no whole days yet, and the page says so instead of drawing the sample.
+{
+  const page = await browser.newPage()
+  const empty = { ...STATS, pageviews: 0, visits: 0, humans: 0, sources: {}, countries: {}, pages: {}, events: {}, days: [], since: day(29), until: day(28) }
+  await page.route('**/tools/peepless/api/stats/', (r) => r.fulfill({ json: empty }))
+  await page.goto(base + 'stats/', { waitUntil: 'networkidle' })
+  if ((await page.textContent('#mode')) !== 'Live') problems.push('stats with no whole days: not shown as Live')
+  if (!(await page.textContent('#chart'))?.includes('first whole day')) problems.push('stats with no whole days: the chart has no note')
+  if (!(await page.textContent('#modeNote'))?.includes('Counting began')) problems.push('stats with no whole days: no note on when counting began')
+  await page.close()
+}
+
 // The 404 page, served for an unknown path.
 {
   const page = await browser.newPage()

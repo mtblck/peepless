@@ -1,5 +1,6 @@
-// The stats folio: the site's own last 30 finished UTC days from its public stats endpoint (api/stats.ts,
-// readCounts and summarize). Until that endpoint answers, seeded sample data in the same shape.
+// The stats folio: the site's own finished UTC days, up to 30 and none before counting began (COUNTED.since),
+// from its public stats endpoint (api/stats.ts, readCounts and summarize). Until that endpoint answers,
+// seeded sample data in the same shape, stamped as such.
 import { COUNTED } from './counted'
 import { $, esc, fmt } from './lib'
 
@@ -73,7 +74,7 @@ async function live(): Promise<Stats | null> {
     const r = await fetch(COUNTED.stats, { headers: { accept: 'application/json' } })
     if (!r.ok) return null
     const s = (await r.json()) as Stats
-    return Array.isArray(s.days) && s.days.length ? s : null
+    return Array.isArray(s.days) ? s : null
   } catch {
     return null
   }
@@ -85,16 +86,22 @@ const label = (day: string, year = false) =>
 const real = await live()
 const S = real ?? sample()
 const days = S.days
-$('#range').textContent = `${label(S.since)} to ${label(S.until, true)}`
 $('#since').textContent = S.since
 $('#until').textContent = S.until
+const span = `${days.length} day${days.length === 1 ? '' : 's'}`
 if (real) {
   $('#mode').textContent = 'Live'
-  $('#modeNote').textContent = `The real numbers for ${label(S.since)} to ${label(S.until, true)} (UTC), whole days only: today appears tomorrow. Countries with fewer than 10 visits are folded into others.`
+  const began = S.since === COUNTED.since ? ` Counting began ${label(COUNTED.since, true)}, so there are ${span} so far.` : ''
+  $('#modeNote').textContent = days.length
+    ? `The real numbers for ${label(S.since)} to ${label(S.until, true)} (UTC), whole days only: today appears tomorrow.${began} Countries with fewer than 10 visits are folded into others.`
+    : `Counting began ${label(COUNTED.since, true)}. Only whole UTC days are shown, so the first one appears after midnight UTC.`
+} else {
+  $('#mode').textContent = 'Sample data'
+  $('#modeNote').textContent = `Made-up numbers for ${label(S.since)} to ${label(S.until, true)} (UTC), shown while the live numbers can't be read.`
 }
 
 $('#kpis').innerHTML = [
-  ['Pageviews', fmt(S.pageviews), '30 days'],
+  ['Pageviews', fmt(S.pageviews), span],
   ['Visits', fmt(S.visits), S.visits ? `${fmt(Math.round((S.pageviews / S.visits) * 10) / 10)} pages a visit` : 'none yet'],
   ['Humans', fmt(S.humans), 'engaged visits'],
   ['Human ÷ visit', S.visits ? `${Math.round((S.humans / S.visits) * 100)}%` : '–', 'visits with a real tap or 10 s'],
@@ -114,7 +121,7 @@ function bars(rows: [string, number][], quiet = false) {
         : `<tr><td class="k">${esc(k)}</td><td class="b"><div class="bar${quiet ? ' q' : ''}" style="width:${((n / max) * 100).toFixed(1)}%"></div></td><td class="n">${fmt(n)}</td></tr>`,
     )
     .join('')
-  return `<thead><tr><th>counter</th><th></th><th class="n">30 days</th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="2">Total</td><td class="n">${fmt(rows.reduce((s, r) => s + r[1], 0))}</td></tr></tfoot>`
+  return `<thead><tr><th>counter</th><th></th><th class="n">${span}</th></tr></thead><tbody>${body}</tbody><tfoot><tr><td colspan="2">Total</td><td class="n">${fmt(rows.reduce((s, r) => s + r[1], 0))}</td></tr></tfoot>`
 }
 $('#tSources').innerHTML = bars(rows('from:', S.sources))
 $('#tCountries').innerHTML = bars(rows('country:', S.countries))
@@ -123,11 +130,15 @@ $('#tEvents').innerHTML = bars(rows('', S.events), true)
 
 const chart = $('#chart')
 const SPIKE = real ? -1 : 13
-chart.setAttribute('aria-label', `Daily pageviews, visits and humans over 30 days${SPIKE >= 0 ? `, with a spike on ${label(days[SPIKE].day)}` : ''}`)
+chart.setAttribute('aria-label', `Daily pageviews, visits and humans over ${span}${SPIKE >= 0 ? `, with a spike on ${label(days[SPIKE].day)}` : ''}`)
 function draw() {
   const W = chart.clientWidth
   const H = chart.clientHeight
   if (!W) return
+  if (!days.length) {
+    chart.innerHTML = `<p class="muted" style="margin:0;padding:24px 0">The chart starts with the first whole day.</p>`
+    return
+  }
   const m = { l: 44, r: 8, t: 16, b: 28 }
   const iw = W - m.l - m.r
   const ih = H - m.t - m.b
