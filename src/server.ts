@@ -15,6 +15,11 @@
  *   country:<cc>     on a visit, when the host tells us the country ("country:us"), else country:xx
  */
 
+import { countersOf, SOURCES, utcDay, type Source } from './internal/counters'
+import { BUILT_IN, EVENT, MAX_BODY, PROJECT, ROUTE } from './internal/wire'
+
+export { SOURCES, sourceOf, type Source } from './internal/counters'
+
 export interface ProjectConfig {
   /** The site's origin(s), e.g. "https://example.com". Beacons from anywhere else are refused. "www." is accepted too. */
   origin: string | readonly string[]
@@ -45,26 +50,6 @@ export interface HandlerOptions {
   sources?: readonly Source[]
 }
 
-export interface Source {
-  key: string
-  /** "example.com" matches it and its subdomains; "google.*" matches google.com, google.co.uk and so on. */
-  hosts: readonly string[]
-}
-
-export const SOURCES: readonly Source[] = [
-  { key: 'search', hosts: ['google.*', 'bing.com', 'duckduckgo.com', 'search.brave.com', 'ecosia.org', 'kagi.com', 'search.yahoo.com', 'yandex.*', 'baidu.com', 'startpage.com', 'qwant.com'] },
-  { key: 'ai', hosts: ['chatgpt.com', 'chat.openai.com', 'claude.ai', 'perplexity.ai', 'gemini.google.com', 'copilot.microsoft.com'] },
-  { key: 'reddit', hosts: ['reddit.com', 'redd.it'] },
-  { key: 'x', hosts: ['x.com', 't.co', 'twitter.com'] },
-  { key: 'linkedin', hosts: ['linkedin.com', 'lnkd.in'] },
-  { key: 'github', hosts: ['github.com'] },
-  { key: 'hn', hosts: ['news.ycombinator.com'] },
-  { key: 'producthunt', hosts: ['producthunt.com'] },
-  { key: 'bluesky', hosts: ['bsky.app'] },
-  { key: 'facebook', hosts: ['facebook.com', 'fb.com', 'l.facebook.com', 'm.facebook.com'] },
-  { key: 'youtube', hosts: ['youtube.com', 'youtu.be'] },
-]
-
 // Named crawlers mostly end in "bot" (Googlebot, DuckDuckBot), which the first two alternatives
 // catch. Browsers that only look similar (DuckDuckGo, YaBrowser) and in-app browsers stay out.
 const BOT =
@@ -79,30 +64,8 @@ export function isBot(ua: string | null | undefined): boolean {
   return !!ua && BOT.test(ua)
 }
 
-const HOSTNAME = /^[a-z0-9.-]{1,253}$/
-/** Route patterns: what fits a counter name in starters/supabase/schema.sql once "page:" is in front. */
-const ROUTE = /^\/[A-Za-z0-9_\-.[\]/*]{0,99}$/
 /** Addresses remembered in one minute before new ones are dropped, so a flood can't grow memory without end. */
 const MAX_ADDRESSES = 50_000
-const PROJECT = /^[a-z0-9][a-z0-9-]{0,63}$/
-/** Event names: lowercase, digits and underscores; never one of the built-in counters. */
-export const EVENT = /^[a-z][a-z0-9_]{0,39}$/
-const BUILT_IN = new Set(['pageview', 'visit', 'human'])
-
-function hostMatches(host: string, pattern: string): boolean {
-  if (pattern.endsWith('.*')) {
-    const base = pattern.slice(0, -2)
-    return new RegExp(`(^|\\.)${base.replace(/\./g, '\\.')}\\.[a-z.]+$`).test(host)
-  }
-  return host === pattern || host.endsWith(`.${pattern}`)
-}
-
-/** The source key for a referring hostname: "direct" when there is none or it is the site itself, "other" when no source matches. */
-export function sourceOf(ref: unknown, ownHosts: readonly string[], sources: readonly Source[] = SOURCES): string {
-  const host = typeof ref === 'string' ? ref.trim().toLowerCase().replace(/^www\./, '') : ''
-  if (!host || !HOSTNAME.test(host) || ownHosts.includes(host)) return 'direct'
-  return sources.find((s) => s.hosts.some((h) => hostMatches(host, h)))?.key ?? 'other'
-}
 
 /** The default country reader: a two-letter code from the host's geo header, lowercased, or null. */
 export function countryOf(req: Request): string | null {
@@ -125,14 +88,11 @@ function allowed(origin: string, origins: readonly string[]): boolean {
   })
 }
 
-/** Today's date in UTC, YYYY-MM-DD. */
-export const utcDay = (now = new Date()) => now.toISOString().slice(0, 10)
-
 /**
  * Checks a projects map and throws on the first mistake, so a typo fails at
  * deploy time instead of silently refusing every beacon.
  */
-export function checkProjects(projects: Record<string, ProjectConfig>): void {
+function checkProjects(projects: Record<string, ProjectConfig>): void {
   for (const [name, p] of Object.entries(projects)) {
     if (!PROJECT.test(name)) throw new Error(`peepless: project "${name}" must be lowercase letters, digits and dashes.`)
     const origins = typeof p.origin === 'string' ? [p.origin] : p.origin
@@ -150,7 +110,7 @@ export function checkProjects(projects: Record<string, ProjectConfig>): void {
       if (!ROUTE.test(r)) throw new Error(`peepless: route "${r}" (project "${name}") must start with / and use letters, digits and - _ . / * [ ] only.`)
     }
     for (const e of p.events ?? []) {
-      if (!EVENT.test(e) || BUILT_IN.has(e)) throw new Error(`peepless: event "${e}" (project "${name}") must be lowercase letters, digits and underscores, and not pageview, visit or human.`)
+      if (!EVENT.test(e) || BUILT_IN.includes(e)) throw new Error(`peepless: event "${e}" (project "${name}") must be lowercase letters, digits and underscores, and not pageview, visit or human.`)
     }
   }
 }
@@ -171,7 +131,12 @@ export function createHandler(opts: HandlerOptions): (req: Request) => Promise<R
   const perMinute = opts.perMinute ?? 60
   const country = opts.country ?? countryOf
   const sources = opts.sources ?? SOURCES
-  const projects = new Map(Object.entries(opts.projects).map(([name, p]) => [name, { ...p, origins: originsOf(p) }]))
+  const projects = new Map(
+    Object.entries(opts.projects).map(([name, p]) => {
+      const origins = originsOf(p)
+      return [name, { ...p, origins, hosts: hostsOf(origins) }]
+    }),
+  )
   let minute = 0
   let seen = new Map<string, number>()
   const overLimit = (key: string) => {
@@ -194,9 +159,9 @@ export function createHandler(opts: HandlerOptions): (req: Request) => Promise<R
     }
     if (req.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST, OPTIONS' } })
     // A beacon is under 300 bytes; refuse a big body before reading it.
-    if (Number(req.headers.get('content-length') ?? 0) > 1024) return respond(413, {}, 'too large')
+    if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY) return respond(413, {}, 'too large')
     const raw = await req.text()
-    if (raw.length > 1024) return respond(413, {}, 'too large')
+    if (raw.length > MAX_BODY) return respond(413, {}, 'too large')
     let b: Record<string, unknown>
     try {
       b = JSON.parse(raw)
@@ -210,17 +175,8 @@ export function createHandler(opts: HandlerOptions): (req: Request) => Promise<R
     if (!allowed(origin, p.origins)) return respond(403, {}, 'wrong origin')
     const cors = { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' }
 
-    let counters: string[]
-    if (b.event === 'pageview') {
-      counters = ['pageview']
-      if (b.visit === true) {
-        counters.push('visit', `from:${sourceOf(b.ref, hostsOf(p.origins), sources)}`)
-        counters.push(`country:${country(req) ?? 'xx'}`)
-      }
-      if (p.routes?.length && typeof b.route === 'string') counters.push(`page:${p.routes.includes(b.route) ? b.route : 'other'}`)
-    } else if (b.event === 'human') counters = ['human']
-    else if (typeof b.event === 'string' && p.events?.includes(b.event)) counters = [b.event]
-    else return respond(400, cors, 'no event by that name')
+    const counters = countersOf(b, { hosts: p.hosts, events: p.events, routes: p.routes, sources, country: () => country(req) })
+    if (!counters) return respond(400, cors, 'no event by that name')
 
     if (isBot(req.headers.get('user-agent'))) return respond(204, cors)
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || req.headers.get('x-real-ip') || req.headers.get('cf-connecting-ip') || ''

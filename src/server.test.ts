@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { checkProjects, countryOf, createHandler, isBot, memoryStore, sourceOf, supabaseStore, utcDay } from './server'
+import { utcDay } from './internal/counters'
+import { countryOf, createHandler, isBot, memoryStore, sourceOf, supabaseStore, type ProjectConfig } from './server'
+
+const checkProjects = (projects: Record<string, ProjectConfig>) => createHandler({ projects, store: memoryStore() })
 
 const SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
 
@@ -98,7 +101,7 @@ describe('createHandler', () => {
   })
 })
 
-describe('checkProjects', () => {
+describe('createHandler checks its projects', () => {
   it('throws on a bad name, origin or event', () => {
     expect(() => checkProjects({ 'My App': { origin: 'https://a.test' } })).toThrow(/lowercase/)
     expect(() => checkProjects({ a: { origin: 'a.test' } })).toThrow(/not a URL/)

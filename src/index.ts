@@ -1,7 +1,7 @@
 /**
  * peepless: cookieless, privacy-first counts for a web app, sent to a counter
  * that keeps daily totals only (`peepless/server`, or any endpoint that takes
- * the same small JSON body).
+ * the same small JSON body; openapi.yaml describes it).
  *
  * What leaves the browser, and only on the app's real hostname: the project's
  * slug, an event name, and for page views whether this is an arrival from
@@ -11,14 +11,22 @@
  *
  * Guards: nothing is sent from automated browsers (navigator.webdriver), from a
  * prerendered page nobody has seen yet, or from a device opted out with
- * `?peepless-ignore` (undo with `?peepless-ignore=off`; the name is `ignoreParam`).
+ * `optOut()` or `?peepless-ignore` (undo with `optIn()` or `?peepless-ignore=off`).
  */
+import type { Beacon } from './internal/wire'
+import { routeOf } from './internal/routes'
+import { blocked, get, isOptedOut, readIgnoreParam, set, storage, type Reason } from './internal/guards'
+
+export { isOptedOut, optIn, optOut, type Reason } from './internal/guards'
 
 export interface PeeplessOptions {
   /** The project's name as the counter knows it, e.g. "inlay": lowercase letters, digits and dashes. */
   project: string
-  /** The production hostname, e.g. "inlaytrace.com" ("www." is allowed too). Anywhere else, nothing is sent. */
-  host: string
+  /**
+   * The production hostname, e.g. "inlaytrace.com", or a list of them. "www." is allowed too.
+   * Anywhere else (localhost, preview deployments), nothing is sent.
+   */
+  host: string | readonly string[]
   /**
    * Where the counts go. Default "/api/peepless", same-origin. A full URL (a Supabase
    * Edge Function, say) works too: the beacon is a plain-text POST, so no CORS preflight,
@@ -35,114 +43,62 @@ export interface PeeplessOptions {
   routes?: readonly string[]
   /** Count an engaged visit ("human") after this long on screen with no input. Default 10 s. */
   engagedAfterMs?: number
+  /**
+   * Log each beacon to the console instead of sending it, on any host (localhost too).
+   * For seeing that it works before deploying; never leave it on in production.
+   */
+  debug?: boolean
 }
 
-export interface Peepless {
+/** What `start` returns. `E` narrows `track` to the project's own event names. */
+export interface Peepless<E extends string = string> {
   /** Count a "used it" event (one the counter lists for this project). With `key`, at most once per key per page load. */
-  track(event: string, key?: string): void
+  track(event: E, key?: string): void
+  /** True while beacons are being sent from this page. */
+  readonly counting: boolean
+  /** Why nothing is being sent, or null while counting. */
+  readonly reason: Reason | null
 }
 
-const IGNORE_KEY = 'peepless:ignore'
 const HUMAN_KEY = 'peepless:human'
-const OTHER_ROUTE = '/_other'
+/** track() calls held until start(); more than this before start are dropped. */
+const MAX_QUEUE = 20
 
-const noop: Peepless = { track() {} }
-let current: Peepless = noop
-let started = false
+let current: Peepless | null = null
+let queue: [string, string | undefined][] | null = []
 
-/** Read or write storage without ever throwing (private windows, blocked site data). */
-function storage(kind: 'localStorage' | 'sessionStorage'): Storage | null {
-  try {
-    return window[kind]
-  } catch {
-    return null
-  }
-}
-function get(s: Storage | null, k: string): string | null {
-  try {
-    return s?.getItem(k) ?? null
-  } catch {
-    return null
-  }
-}
-function set(s: Storage | null, k: string, v: string | null) {
-  try {
-    if (v === null) s?.removeItem(k)
-    else s?.setItem(k, v)
-  } catch {
-    /* counts are best effort */
-  }
-}
-
-export const DEFAULT_ENDPOINT = '/api/peepless'
-export const DEFAULT_IGNORE_PARAM = 'peepless-ignore'
-
-/** Reads `?peepless-ignore` (and `=off`), remembers it on this device, and takes it out of the address bar. */
-export function readIgnoreParam(loc: Location = location, param = DEFAULT_IGNORE_PARAM): void {
-  const url = new URL(loc.href)
-  if (!url.searchParams.has(param)) return
-  set(storage('localStorage'), IGNORE_KEY, url.searchParams.get(param) === 'off' ? null : '1')
-  url.searchParams.delete(param)
-  try {
-    history.replaceState(history.state, '', url.pathname + url.search + url.hash)
-  } catch {
-    /* the param stays visible; harmless */
-  }
-}
-
-/** True when this device asked not to be counted. */
-export const ignored = () => get(storage('localStorage'), IGNORE_KEY) === '1'
-
-/** The first pattern a path matches, "/_other" for none. Trailing slashes don't matter. */
-export function routeOf(path: string, routes: readonly string[]): string {
-  const clean = (p: string) => (p.length > 1 ? p.replace(/\/+$/, '') : p)
-  const parts = clean(path).split('/')
-  for (const pattern of routes) {
-    if (pattern.endsWith('/*')) {
-      const base = clean(pattern.slice(0, -2) || '/')
-      const p = clean(path)
-      if (base === '/' || p === base || p.startsWith(`${base}/`)) return pattern
-      continue
-    }
-    const want = clean(pattern).split('/')
-    if (want.length === parts.length && want.every((w, i) => (/^\[[^\]/]+\]$/.test(w) ? parts[i] !== '' : w === parts[i]))) return pattern
-  }
-  return OTHER_ROUTE
-}
-
-/** Why nothing would be sent here, or null when counting is on. */
-export function blocked(host: string): string | null {
-  if (typeof window === 'undefined' || typeof navigator === 'undefined') return 'no browser'
-  if (location.hostname !== host && location.hostname !== `www.${host}`) return 'not the live site'
-  if (typeof navigator.sendBeacon !== 'function') return 'no sendBeacon'
-  if (navigator.webdriver) return 'automated browser'
-  if (ignored()) return 'this device is opted out'
-  return null
-}
+const off = (reason: Reason): Peepless => ({ track() {}, counting: false, reason })
 
 /**
  * Starts counting: a page view now (or once a prerendered page is shown) and on
- * every client-side navigation, and one engaged visit per arrival. Call once.
+ * every client-side navigation, and one engaged visit per arrival. Call once;
+ * later calls return the first one's result. `track` calls made before it are sent now.
+ *
+ *   const peepless = start<'signed_up' | 'exported'>({ project: 'my-app', host: 'example.com' })
+ *   peepless.track('exported')
  */
-export function start(opts: PeeplessOptions): Peepless {
-  if (typeof window === 'undefined') return noop
+export function start<E extends string = string>(opts: PeeplessOptions): Peepless<E> {
+  if (typeof window === 'undefined') return off('no-browser')
   // A second call (React StrictMode, a hot reload, a stray import) would count every page twice.
-  if (started) return current
-  started = true
-  readIgnoreParam(location, opts.ignoreParam ?? DEFAULT_IGNORE_PARAM)
-  const why = blocked(opts.host)
+  if (current) return current
+  readIgnoreParam(opts.ignoreParam ?? 'peepless-ignore')
+  const hosts = typeof opts.host === 'string' ? [opts.host] : opts.host
+  const why = blocked(hosts, opts.debug)
   if (why) {
+    queue = null
     // One line in development, so "nothing shows up" isn't a mystery; silent everywhere else.
-    if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) console.info(`peepless: not counting here (${why}); it counts only on ${opts.host}.`)
-    return (current = noop)
+    if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) console.info(`peepless: not counting here (${why}); it counts only on ${hosts.join(', ')}. Pass debug: true to see what it would send.`)
+    return (current = off(why))
   }
 
-  const endpoint = opts.endpoint ?? DEFAULT_ENDPOINT
-  const send = (body: Record<string, unknown>) => {
-    // Checked per send, so opting out mid-session takes effect at once.
-    if (ignored()) return
+  const endpoint = opts.endpoint ?? '/api/peepless'
+  const send = (body: Omit<Beacon, 'project'>) => {
+    // Checked per send, so opting out (or in) mid-session takes effect at once.
+    if (isOptedOut()) return
+    const beacon: Beacon = { project: opts.project, ...body }
+    if (opts.debug) return console.info('peepless (debug, not sent):', endpoint, beacon)
     try {
-      navigator.sendBeacon(endpoint, JSON.stringify({ project: opts.project, ...body }))
+      navigator.sendBeacon(endpoint, JSON.stringify(beacon))
     } catch {
       /* best effort */
     }
@@ -169,10 +125,10 @@ export function start(opts: PeeplessOptions): Peepless {
   const onVisibility = () => {
     clearTimeout(timer)
     if (document.visibilityState === 'visible') {
-      const started = Date.now()
+      const since = Date.now()
       timer = setTimeout(engaged, Math.max(0, wait - shown))
       // Keep what was on screen before a hide.
-      onHide = () => (shown += Date.now() - started)
+      onHide = () => (shown += Date.now() - since)
     } else onHide()
   }
   let onHide = () => {}
@@ -191,7 +147,7 @@ export function start(opts: PeeplessOptions): Peepless {
   let arrival = true
   let path = location.pathname
   const view = () => {
-    const body: Record<string, unknown> = { event: 'pageview' }
+    const body: Omit<Beacon, 'project'> = { event: 'pageview' }
     if (opts.routes) body.route = routeOf(location.pathname, opts.routes)
     if (arrival) {
       arrival = false
@@ -213,17 +169,25 @@ export function start(opts: PeeplessOptions): Peepless {
     }
     send(body)
   }
+
+  // What a navigation is (README, "What counts as a page view"): the path changed, through
+  // pushState, replaceState or back/forward. A change to the query or hash alone is not one,
+  // so hash routers count their first page only. A page restored from the back/forward
+  // cache is shown again, so it counts, as the full reload it replaces would have.
   const moved = () => {
     if (location.pathname === path) return
     path = location.pathname
     view()
   }
-  const push = history.pushState
-  history.pushState = function (...args: Parameters<History['pushState']>) {
-    push.apply(this, args)
-    moved()
+  for (const m of ['pushState', 'replaceState'] as const) {
+    const original = history[m]
+    history[m] = function (...args: Parameters<History['pushState']>) {
+      original.apply(this, args)
+      moved()
+    }
   }
   addEventListener('popstate', moved)
+  addEventListener('pageshow', (e) => e.persisted && view())
 
   const doc = document as Document & { prerendering?: boolean }
   if (doc.prerendering) doc.addEventListener('prerenderingchange', view, { once: true })
@@ -238,9 +202,24 @@ export function start(opts: PeeplessOptions): Peepless {
       }
       send({ event })
     },
+    get counting() {
+      return !this.reason
+    },
+    get reason() {
+      return isOptedOut() ? 'opted-out' : opts.debug ? 'debug' : null
+    },
   }
+  const early = queue
+  queue = null
+  early?.forEach(([event, key]) => current!.track(event, key))
   return current
 }
 
-/** Count a "used it" event through the counter `start` set up; does nothing before it or off the live site. */
-export const track = (event: string, key?: string) => current.track(event, key)
+/**
+ * Count a "used it" event through the counter `start` set up. Calls made before `start`
+ * are held (up to 20) and sent once it runs; off the live site they are dropped.
+ */
+export function track(event: string, key?: string): void {
+  if (current) current.track(event, key)
+  else if (queue && typeof window !== 'undefined' && queue.length < MAX_QUEUE) queue.push([event, key])
+}

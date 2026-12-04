@@ -1,6 +1,6 @@
 # peepless
 
-> Privacy-first analytics: daily totals of page views, visits, sources, countries, engaged ("human") visits and named events. No cookies, IDs, IPs, URLs or user agents are stored. A ~1.4 KB browser client (`peepless`) posts beacons to a server handler (`peepless/server`), which adds +1 to daily counters in one Supabase table.
+> Privacy-first analytics: daily totals of page views, visits, sources, countries, engaged ("human") visits and named events. No cookies, IDs, IPs, URLs or user agents are stored. An under-2 KB browser client (`peepless`) posts beacons to a server handler (`peepless/server`), which adds +1 to daily counters in one Supabase table.
 
 These are instructions for an AI coding assistant adding peepless to an app. Follow them exactly. Ask the user only for what's missing: the site's production URL and the actions to count.
 
@@ -26,13 +26,15 @@ These are instructions for an AI coding assistant adding peepless to an app. Fol
    start({ project: '<slug>', host: '<production hostname, no https://, no www.>', routes: [<same patterns as the server>] /*, endpoint: '<Edge Function URL>' when using Supabase Edge Functions */ })
    ```
 
+   If the site is served on more than one domain, `host` takes a list: `host: ['example.com', 'example.org']`.
+
    Route patterns are "/" for one exact path, "/blog/*" for everything under /blog, and "/posts/[id]" for one dynamic segment. Use the app's real page types. Leave routes out if unsure.
 
-5. Events: where an action finishes successfully (not when a button is clicked), add `import { track } from 'peepless'` and `track('<event>')`. Add every event name to `events` on the server, or it's refused. To count something once per item per page load, pass a key: `track('exported', fileId)`. The key never leaves the browser.
+5. Events: where an action finishes successfully (not when a button is clicked), add `import { track } from 'peepless'` and `track('<event>')`. Add every event name to `events` on the server, or it's refused. To count something once per item per page load, pass a key: `track('exported', fileId)`. The key never leaves the browser. In TypeScript, you can instead export what `start<'<event>' | '<event>'>({...})` returns and call `.track(...)` on it, so a misspelt event is a type error.
 
 6. CSP: if the app sets a Content-Security-Policy and uses the Edge Function, add its URL to `connect-src`. The no-bundler script, `public/peepless.js`, needs no CSP change.
 
-7. Privacy page: if the app has one, add: "We count visits with peepless, which keeps daily totals only: how many pages were viewed, which sites and countries visits came from, and how many times features were used. No cookies, identifiers, IP addresses or browsing history are stored."
+7. Privacy page: if the app has one, add the text below. If it has a setting for analytics, wire it to `optOut()` / `optIn()` / `isOptedOut()` from `peepless`; don't gate `start` on it. Add: "We count visits with peepless, which keeps daily totals only: how many pages were viewed, which sites and countries visits came from, and how many times features were used. No cookies, identifiers, IP addresses or browsing history are stored."
 
 ## Don'ts
 
@@ -43,9 +45,10 @@ These are instructions for an AI coding assistant adding peepless to an app. Fol
 
 ## Testing
 
-Nothing is counted on localhost, on preview URLs, or in Playwright/Puppeteer (navigator.webdriver). To see it working, open the live site and check the network tab for a POST to the endpoint with status 204. Or run `select * from peepless.counts order by day desc` in Supabase. Add `?peepless-ignore` to the live URL once to stop counting your own device.
+Nothing is counted on localhost, on preview URLs, or in Playwright/Puppeteer (navigator.webdriver). To see what it would send while developing, add `debug: true` to `start` (or `data-debug` to the script tag): each beacon is logged to the console as `peepless (debug, not sent): ...` instead of sent. Remove it before deploying. `start(...).reason` says why nothing is sent. To see it working for real, open the live site and check the network tab for a POST to the endpoint with status 204. Or run `select * from peepless.counts order by day desc` in Supabase. Add `?peepless-ignore` to the live URL once to stop counting your own device.
 
 ## Reference
 
 - README: https://github.com/mtblck/peepless#readme
-- Counters: pageview, visit, human, from:<source>, country:<cc>, page:<pattern>, and your events.
+- Counters: pageview, visit, human, from:<source>, country:<cc>, page:<pattern>, and your events. Full grammar: https://unpkg.com/peepless/docs/counters.md
+- HTTP contract for the endpoint: https://unpkg.com/peepless/openapi.yaml
