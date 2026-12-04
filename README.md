@@ -121,7 +121,7 @@ above, then forgets them.
 
 The country comes from the header your host already sets (`x-vercel-ip-country`
 on Vercel, `cf-ipcountry` on Cloudflare, `cloudfront-viewer-country` on AWS).
-peepless never looks up an IP address. Pass `country: () => null` to
+Peepless never looks up an IP address. Pass `country: () => null` to
 `createHandler` to count no countries.
 
 ### Reading your numbers
