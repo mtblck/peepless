@@ -1,0 +1,12 @@
+// peepless on Cloudflare Workers. Copy next to your site's build output and change the names.
+{
+  "name": "my-app",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-07-01",
+  // Your site's built files, served for every path the Worker doesn't handle.
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/peepless", "/api/peepless/stats"] },
+  "d1_databases": [
+    // `npx wrangler d1 create peepless` prints the id.
+    { "binding": "DB", "database_name": "peepless", "database_id": "<your-database-id>", "migrations_dir": "migrations" }
+  ]
+}

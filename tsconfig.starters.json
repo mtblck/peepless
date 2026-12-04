@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": [],
+    "paths": { "peepless/server": ["./src/server.ts"], "npm:peepless@0/server": ["./src/server.ts"] }
+  },
+  "include": ["scripts/starters-env.d.ts", "starters/nextjs", "starters/supabase", "starters/sveltekit"]
+}
