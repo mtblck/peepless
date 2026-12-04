@@ -1,0 +1,259 @@
+openapi: 3.1.0
+info:
+  title: peepless
+  version: 0.2.0
+  summary: The HTTP side of peepless, privacy-first daily counts.
+  description: |
+    The beacon endpoint that `createHandler` from `peepless/server` serves, and that the
+    `peepless` browser client posts to.
+
+    This file is the contract for everything that crosses the network. A test in
+    `npm run check` (`src/openapi.test.ts`) sends every request example below to
+    `createHandler` and checks the answer, so it can't drift from the code.
+
+    From 1.0, fields are only ever added: a server ignores fields it doesn't know, and a
+    client never requires a newer server.
+
+    The counter names each beacon becomes are a separate contract, in `docs/counters.md`.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: /
+    description: The app's own origin. `/api/peepless` is the client's default `endpoint`; any path works.
+tags:
+  - name: beacon
+    description: Counting, from the browser.
+paths:
+  /api/peepless:
+    description: |
+      Any method other than POST and OPTIONS answers 405 with `Allow: POST, OPTIONS`.
+    post:
+      tags: [beacon]
+      operationId: sendBeacon
+      summary: Count one page view, engaged visit or event.
+      description: |
+        Sent by the client with `navigator.sendBeacon` as a plain-text string, so the browser
+        needs no CORS preflight; the body is JSON either way, and the `Content-Type` is not checked.
+
+        The answer carries nothing a client needs: a bot, a beacon over the rate limit and a
+        counted beacon all get 204, so a bot learns nothing from the reply. Errors have a small
+        JSON body for whoever is debugging with curl.
+
+        Nothing in the request is stored. The fields become counter names (`docs/counters.md`)
+        and are forgotten; the User-Agent is read only to drop bots, the address only keys
+        this minute's in-memory rate limit, and the country comes from the host's geo header.
+      x-example-config:
+        description: The handler options every example below is sent to.
+        projects:
+          my-app:
+            origin: https://example.com
+            events: [signed_up, exported]
+            routes: [/, /blog/*, /app/*]
+      parameters:
+        - name: Origin
+          in: header
+          required: true
+          description: |
+            The page's origin, set by the browser. It must be one of the project's `origin`s,
+            or the same with `www.` added or removed. Anything else answers 403.
+          schema:
+            type: string
+            examples: [https://example.com]
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema:
+              $ref: '#/components/schemas/Beacon'
+            examples:
+              arrival:
+                summary: The first page of a visit, from a search engine
+                value:
+                  project: my-app
+                  event: pageview
+                  visit: true
+                  ref: www.google.com
+                  route: /blog/*
+                x-headers:
+                  x-vercel-ip-country: DE
+                x-expect:
+                  status: 204
+                  counters: [pageview, visit, 'from:search', 'country:de', 'page:/blog/*']
+              direct:
+                summary: A visit with no referrer, on a host that sends no country
+                value: { project: my-app, event: pageview, visit: true, ref: '' }
+                x-expect:
+                  status: 204
+                  counters: [pageview, visit, 'from:direct', 'country:xx']
+              next-page:
+                summary: A later page of the same visit, on a page type the server doesn't list
+                value: { project: my-app, event: pageview, route: /_other }
+                x-expect:
+                  status: 204
+                  counters: [pageview, 'page:other']
+              human:
+                summary: The visit's first real input, or 10 seconds on screen
+                value: { project: my-app, event: human }
+                x-expect:
+                  status: 204
+                  counters: [human]
+              event:
+                summary: One of the project's own events
+                value: { project: my-app, event: exported }
+                x-expect:
+                  status: 204
+                  counters: [exported]
+              unknown-fields:
+                summary: Fields the server doesn't know are ignored
+                value: { project: my-app, event: human, added_later: 1 }
+                x-expect:
+                  status: 204
+                  counters: [human]
+              bot:
+                summary: A crawler, dropped without saying so
+                value: { project: my-app, event: pageview }
+                x-headers:
+                  user-agent: Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)
+                x-expect:
+                  status: 204
+                  counters: []
+              not-listed:
+                summary: An event the project doesn't list
+                value: { project: my-app, event: deleted }
+                x-expect:
+                  status: 400
+                  counters: []
+              not-json:
+                summary: A body that isn't a JSON object
+                value: hello
+                x-expect:
+                  status: 400
+                  counters: []
+              wrong-origin:
+                summary: A beacon from another site
+                value: { project: my-app, event: human }
+                x-headers:
+                  origin: https://elsewhere.test
+                x-expect:
+                  status: 403
+                  counters: []
+              no-project:
+                summary: A project the server doesn't have
+                value: { project: other-app, event: human }
+                x-expect:
+                  status: 404
+                  counters: []
+              too-large:
+                summary: A body over 1 KB, refused by its Content-Length before it is read
+                value: { project: my-app, event: human }
+                x-headers:
+                  content-length: '5000'
+                x-expect:
+                  status: 413
+                  counters: []
+              store-down:
+                summary: The database refused the write
+                value: { project: my-app, event: human }
+                x-store: failing
+                x-expect:
+                  status: 500
+                  counters: []
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Beacon'
+            description: Accepted too, for a client using fetch. It triggers a CORS preflight, which OPTIONS answers.
+      responses:
+        '204':
+          description: Counted, or dropped without saying so (a bot's User-Agent, or over the rate limit).
+          headers:
+            Access-Control-Allow-Origin:
+              $ref: '#/components/headers/AllowOrigin'
+        '400':
+          description: The body isn't a JSON object, or its event isn't one this project counts.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The `Origin` isn't one of the project's origins.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: The server has no project by that name.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '413':
+          description: The body is over 1 KB (by `Content-Length`, or once read).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500':
+          description: The store failed. The details go to the server's log, never into the answer.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    options:
+      tags: [beacon]
+      operationId: preflight
+      summary: CORS preflight, for a fetch-based client. sendBeacon never sends one.
+      responses:
+        '204':
+          description: Allowed.
+          headers:
+            Access-Control-Allow-Origin:
+              $ref: '#/components/headers/AllowOrigin'
+            Access-Control-Allow-Methods:
+              schema: { type: string, const: POST }
+components:
+  headers:
+    AllowOrigin:
+      description: The request's `Origin`, echoed back once it has been checked.
+      schema: { type: string }
+  schemas:
+    Beacon:
+      type: object
+      description: |
+        Everything the browser sends. Nothing here identifies a person: no id, cookie, URL,
+        path or time. The client sends `visit` and `ref` only on the first page of a visit,
+        and `route` only when it was given `routes`.
+      required: [project, event]
+      properties:
+        project:
+          type: string
+          pattern: '^[a-z0-9][a-z0-9-]{0,63}$'
+          description: The project's slug, a key of the handler's `projects`.
+          examples: [my-app]
+        event:
+          type: string
+          description: |
+            `pageview`, `human` (an engaged visit: the first real input, or 10 seconds on
+            screen, once per visit), or one of the project's own `events`, which match
+            `^[a-z][a-z0-9_]{0,39}$`.
+          examples: [pageview, human, exported]
+        visit:
+          type: boolean
+          const: true
+          description: On a page view, the first page of a visit from another site or from none. Absent otherwise.
+        ref:
+          type: string
+          maxLength: 253
+          description: On a visit, the referring site's hostname (never a path), or `""` for none.
+          examples: [www.google.com, '']
+        route:
+          type: string
+          maxLength: 100
+          description: |
+            On a page view, the page-type pattern the path matched (`/blog/*`, `/posts/[id]`),
+            or `/_other` for none. Never the path itself. One the server doesn't list counts as `page:other`.
+          examples: [/blog/*, /_other]
+      additionalProperties: true
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: What was wrong, for a person reading it. Clients don't need to read it.
+      additionalProperties: true
