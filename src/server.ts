@@ -281,8 +281,8 @@ export function createStatsHandler(opts: StatsOptions): (req: Request) => Promis
     const q = new URL(req.url).searchParams
     const project = q.get('project') ?? ''
     const until = q.get('until') ?? utcDay()
-    const since = q.get('since') ?? addDays(until, -29)
     if (!PROJECT.test(project)) return json(400, { error: 'give ?project=' })
+    const since = q.get('since') ?? (isDay(until) ? addDays(until, -29) : '')
     if (!isDay(since) || !isDay(until) || since > until) return json(400, { error: 'since and until are UTC days (YYYY-MM-DD), since first' })
     if (addDays(since, MAX_DAYS - 1) < until) return json(400, { error: `at most ${MAX_DAYS} days at a time` })
     let rows: CountRow[]

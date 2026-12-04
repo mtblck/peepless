@@ -36,8 +36,9 @@ function parse(argv: string[]): { command: string | undefined; flags: Flags } {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a.startsWith('--')) {
-      const [k, v] = a.slice(2).split('=', 2)
-      flags[k] = v ?? (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : '')
+      const eq = a.indexOf('=')
+      const k = eq < 0 ? a.slice(2) : a.slice(2, eq)
+      flags[k] = eq >= 0 ? a.slice(eq + 1) : argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : ''
     } else command ??= a
   }
   return { command, flags }
@@ -58,13 +59,15 @@ async function loadEnv(): Promise<string[]> {
     for (const line of text.split(/\r?\n/)) {
       const m = /^\s*(?:export\s+)?([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line)
       if (!m || process.env[m[1]] !== undefined) continue
-      process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2')
+      const quoted = /^(['"])(.*)\1$/.exec(m[2])
+      // Unquoted values end at a " #" comment, as with dotenv.
+      process.env[m[1]] = quoted ? quoted[2] : m[2].replace(/\s+#.*$/, '')
     }
   }
   return used
 }
 
-const env = () => ({ url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY })
+const env = () => ({ url: process.env.SUPABASE_URL || undefined, key: process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || undefined })
 const n = (x: number) => x.toLocaleString('en-US')
 const SPARK = '▁▂▃▄▅▆▇█'
 const spark = (xs: number[]) => {
@@ -175,7 +178,10 @@ async function doctor(flags: Flags, envFiles: string[]): Promise<number> {
         headers: { origin: site.origin, 'content-type': 'text/plain;charset=UTF-8' },
         body: JSON.stringify({ project: flags.project, event: 'peepless_doctor' }),
       })
-      if (res.status === 400) ok(`${endpoint} answers, knows ${flags.project} and takes beacons from ${site.origin}`)
+      const said = res.status === 400 ? await res.text() : ''
+      // peepless's handler and Matt's dashboard both answer an unlisted event with 400 and "no event by that name".
+      if (res.status === 400 && /no event by that name/i.test(said)) ok(`${endpoint} answers, knows ${flags.project} and takes beacons from ${site.origin}`)
+      else if (res.status === 400) bad(`${endpoint} answered 400 but not as peepless does (${said.slice(0, 120)}): is something else at that path?`)
       else if (res.status === 404) bad(`${endpoint} answered 404: no project "${flags.project}" in its projects, or no endpoint at that path${flags.endpoint ? '' : ' (pass --endpoint if it isn\'t /api/peepless)'}.`)
       else if (res.status === 403) bad(`${endpoint} refused ${site.origin}: add it to the project's origin.`)
       else if (res.status === 405) bad(`${endpoint} doesn't take POST: something else answers at that path.`)

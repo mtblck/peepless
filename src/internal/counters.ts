@@ -105,7 +105,12 @@ export interface Summary {
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 /** True for a real calendar day written YYYY-MM-DD. */
-export const isDay = (s: unknown): s is string => typeof s === 'string' && DAY.test(s) && utcDay(new Date(`${s}T00:00:00Z`)) === s
+export const isDay = (s: unknown): s is string => {
+  if (typeof s !== 'string' || !DAY.test(s)) return false
+  const t = Date.parse(`${s}T00:00:00Z`)
+  // 2026-13-01 doesn't parse; 2026-02-30 parses to March, so it must read back the same.
+  return !Number.isNaN(t) && utcDay(new Date(t)) === s
+}
 /** The day `n` days after `day` (before, for negative n). */
 export const addDays = (day: string, n: number): string => utcDay(new Date(Date.parse(`${day}T00:00:00Z`) + n * 864e5))
 
@@ -122,7 +127,8 @@ export function summarize(rows: readonly CountRow[], range?: { since: string; un
   const totals = { pageviews: 0, visits: 0, humans: 0 }
   const add = (m: Map<string, number>, k: string, n: number) => m.set(k, (m.get(k) ?? 0) + n)
   for (const { day, counter, count } of rows) {
-    const key = ({ pageview: 'pageviews', visit: 'visits', human: 'humans' } as const)[counter as 'pageview']
+    // A switch, not an object lookup: an event may be called "constructor".
+    const key = counter === 'pageview' ? 'pageviews' : counter === 'visit' ? 'visits' : counter === 'human' ? 'humans' : null
     if (key) {
       totals[key] += count
       const d = byDay.get(day) ?? { day, pageviews: 0, visits: 0, humans: 0 }

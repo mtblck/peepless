@@ -38,6 +38,10 @@ describe('summarize', () => {
     })
   })
 
+  it('reads an event called constructor as an event', () => {
+    expect(summarize([{ day: '2026-12-01', counter: 'constructor', count: 5 }])).toMatchObject({ events: { constructor: 5 }, pageviews: 0, days: [{ day: '2026-12-01', pageviews: 0, visits: 0, humans: 0 }] })
+  })
+
   it('spans the rows without a range, and is empty for none', () => {
     expect(summarize(rows).days.map((d) => d.day)).toEqual(['2026-12-01', '2026-12-02', '2026-12-03'])
     expect(summarize([])).toMatchObject({ pageviews: 0, days: [], sources: {} })
@@ -63,21 +67,22 @@ describe('reading stores', () => {
     await expect(readCounts(store, { project: 'a', since: '2026-12-02', until: '2026-12-01' })).rejects.toThrow(/after/)
   })
 
-  it('supabaseStore reads peepless_counts for one project, paging past the 1000-row cap', async () => {
+  it('supabaseStore reads peepless_counts for one project, paging until a page comes back empty', async () => {
     const urls: string[] = []
     const bodies: unknown[] = []
     const fake = (async (url: string, init: RequestInit) => {
       urls.push(url)
       bodies.push(JSON.parse(init.body as string))
       const offset = Number(new URL(url).searchParams.get('offset'))
-      const n = offset === 0 ? 1000 : 2
+      // A project whose max rows is 1000: full page, short page, then nothing.
+      const n = offset === 0 ? 1000 : offset === 1000 ? 2 : 0
       return Response.json(Array.from({ length: n }, (_, i) => ({ day: '2026-12-01', project: 'my-app', counter: `e${offset + i}`, count: '3' })))
     }) as unknown as typeof fetch
     const got = await supabaseStore({ url: 'https://ref.supabase.co/', key: 'sb_secret_x', fetch: fake }).read('my-app', '2026-12-01', '2026-12-02')
     expect(got).toHaveLength(1002)
     expect(got[0]).toEqual({ day: '2026-12-01', counter: 'e0', count: 3 })
     expect(urls[0]).toBe('https://ref.supabase.co/rest/v1/rpc/peepless_counts?project=eq.my-app&order=day.asc,project.asc,counter.asc&limit=1000&offset=0')
-    expect(new URL(urls[1]).searchParams.get('offset')).toBe('1000')
+    expect(urls.map((u) => new URL(u).searchParams.get('offset'))).toEqual(['0', '1000', '1002'])
     expect(bodies[0]).toEqual({ p_since: '2026-12-01', p_until: '2026-12-02' })
   })
 })
@@ -113,6 +118,8 @@ describe('createStatsHandler', () => {
 
   it('refuses a bad range and other methods, and hides a store failure', async () => {
     const handler = createStatsHandler({ store: memoryStore(), token: TOKEN })
+    for (const q of ['?project=my-app&until=garbage', '?project=my-app&since=2026-13-01&until=2026-12-01', '?project=my-app&since=2026-02-30&until=2026-03-02'])
+      expect((await get(handler, q)).status).toBe(400)
     expect((await get(handler, '?project=my-app&since=2025-01-01&until=2026-12-01')).status).toBe(400)
     expect((await handler(new Request('https://example.com/s', { method: 'POST' }))).status).toBe(405)
     const broken = createStatsHandler({ store: { add: async () => {}, read: () => Promise.reject(new Error('secret detail')) }, token: TOKEN })

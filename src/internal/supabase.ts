@@ -7,7 +7,7 @@ export interface SupabaseOptions {
   fetch?: typeof fetch
 }
 
-/** PostgREST's default row cap; reads page through it. */
+/** Rows asked for per request: PostgREST's default cap. */
 const PAGE = 1000
 
 export function supabase(opts: SupabaseOptions) {
@@ -27,13 +27,16 @@ export function supabase(opts: SupabaseOptions) {
     /** Rows from peepless_counts, for one project or all, paged past the row cap. */
     async rows(since: string, until: string, project?: string): Promise<(CountRow & { project: string })[]> {
       const out: (CountRow & { project: string })[] = []
-      for (let offset = 0; ; offset += PAGE) {
+      // Pages until one comes back empty: a project's API "max rows" may be set below PAGE,
+      // so a short page doesn't mean the end.
+      for (let offset = 0; ; ) {
         const filter = project ? `project=eq.${encodeURIComponent(project)}&` : ''
         const res = await call('peepless_counts', { p_since: since, p_until: until }, `?${filter}order=day.asc,project.asc,counter.asc&limit=${PAGE}&offset=${offset}`)
         if (!res.ok) throw await fail(res)
         const page = (await res.json()) as { day: string; project: string; counter: string; count: number | string }[]
         for (const r of page) out.push({ day: String(r.day).slice(0, 10), project: r.project, counter: r.counter, count: Number(r.count) })
-        if (page.length < PAGE) return out
+        if (!page.length) return out
+        offset += page.length
       }
     },
   }

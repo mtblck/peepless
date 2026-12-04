@@ -26,6 +26,7 @@ beforeEach(async () => {
   Object.defineProperty(navigator, 'webdriver', { configurable: true, value: false })
   Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
   Object.defineProperty(document, 'referrer', { configurable: true, value: 'https://www.google.com/search?q=svg' })
+  Object.defineProperty(document, 'prerendering', { configurable: true, value: false })
   localStorage.clear()
   sessionStorage.clear()
   history.pushState = pushState
@@ -110,13 +111,16 @@ describe('start', () => {
     expect(sent).toEqual([])
   })
 
-  it('waits for a prerendered page to be shown', () => {
+  it('waits for a prerendered page to be shown, holding its events until then', () => {
     Object.defineProperty(document, 'prerendering', { configurable: true, value: true })
+    mod.track('opened') // before start
     mod.start(opts)
+    mod.track('traced') // after start, still prerendered
     expect(sent).toEqual([])
-    document.dispatchEvent(new Event('prerenderingchange'))
-    expect(sent).toHaveLength(1)
+    // The browser clears prerendering, then fires the event.
     Object.defineProperty(document, 'prerendering', { configurable: true, value: false })
+    document.dispatchEvent(new Event('prerenderingchange'))
+    expect(sent.map((b) => b.event)).toEqual(['pageview', 'opened', 'traced'])
   })
 })
 
@@ -206,6 +210,17 @@ describe('optOut and optIn', () => {
   })
 })
 
+describe('opting back in', () => {
+  it("doesn't count engagement for a visit that wasn't counted", () => {
+    mod.optOut()
+    mod.start(opts)
+    mod.optIn()
+    vi.advanceTimersByTime(60_000)
+    dispatchEvent(new Event('pointerdown'))
+    expect(sent).toEqual([])
+  })
+})
+
 describe('counting and reason', () => {
   it('say why nothing is sent', async () => {
     expect(mod.start(opts)).toMatchObject({ counting: true, reason: null })
@@ -263,6 +278,14 @@ describe('what counts as a page view', () => {
     replaceState.call(history, null, '', '/docs/b')
     dispatchEvent(new PopStateEvent('popstate'))
     expect(views()).toEqual(['/app/*', '/docs/*', '/figures/[id]', '/', '/docs/*'])
+  })
+
+  it('not a trailing slash a router adds or takes away', () => {
+    history.replaceState(null, '', '/app')
+    mod.start(opts)
+    history.replaceState(null, '', '/app/')
+    history.pushState(null, '', '/app')
+    expect(views()).toEqual(['/app/*'])
   })
 
   it('not a change to the query or hash alone, so a hash router counts its first page only', () => {
