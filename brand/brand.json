@@ -1,0 +1,112 @@
+{
+  "name": "Peepless",
+  "shortName": "Peepless",
+  "tagline": "Analytics that doesn't peep.",
+  "about": "Peepless counts what small apps want to know (how many people came, from where, and whether they used the thing) and keeps daily totals only. No cookie, no visitor ID, no IP address, so there is nothing about anyone to leak and no cookie banner to show.\n\nThe mark is a closed eye in a ring: it counts without looking.",
+  "construction": "On a 256 grid, in one stroke weight of 18: a ring of radius 116, and a closed eye whose lid is an arc of radius 76 from 28° to 152° with round ends, with five lashes 22 long, 20° apart, radial from the lid’s centre.",
+  "website": "mattblack.space/tools/peepless",
+  "colors": [
+    {
+      "name": "Ember",
+      "hex": "#C94A1A",
+      "role": "primary",
+      "usage": "The logo, the wordmark, headings and the brand field."
+    },
+    {
+      "name": "Pine",
+      "hex": "#1F5A45",
+      "role": "accent",
+      "usage": "One highlight per layout, such as a link, a rule or a chart line; never the logo."
+    },
+    {
+      "name": "Cream",
+      "hex": "#F6F1E7",
+      "role": "paper",
+      "usage": "Backgrounds, and the logo on Ember."
+    },
+    {
+      "name": "Night",
+      "hex": "#1A1411",
+      "role": "dark",
+      "usage": "Dark backgrounds and body text."
+    },
+    {
+      "name": "Glow",
+      "hex": "#EE6A3C",
+      "role": "support",
+      "usage": "The logo on Night, where Ember is too dim."
+    }
+  ],
+  "type": {
+    "display": {
+      "family": "Sora",
+      "weight": 700
+    },
+    "text": {
+      "family": "Inter",
+      "weight": 400
+    }
+  },
+  "logos": {
+    "mark": {
+      "file": "mark.svg",
+      "dark": "mark-dark.svg",
+      "minWidth": 16
+    },
+    "horizontal": {
+      "file": "logo-horizontal.svg",
+      "dark": "logo-horizontal-dark.svg",
+      "minWidth": 120
+    },
+    "stacked": {
+      "file": "logo-stacked.svg",
+      "dark": "logo-stacked-dark.svg",
+      "minWidth": 72
+    },
+    "wordmark": {
+      "file": "wordmark.svg",
+      "dark": "wordmark-dark.svg",
+      "minWidth": 96
+    }
+  },
+  "icon": {
+    "file": "mark-cream.svg",
+    "background": "#C94A1A",
+    "favicon": "favicon.svg"
+  },
+  "clearSpace": 0.25,
+  "direction": {
+    "words": [
+      "honest",
+      "friendly",
+      "sharp"
+    ],
+    "pairs": {
+      "tone": "between",
+      "era": "between",
+      "volume": "quiet",
+      "finish": "engineered"
+    },
+    "references": {
+      "like": [],
+      "avoid": [
+        "Plausible",
+        "PostHog"
+      ]
+    },
+    "lives": "web",
+    "weirdness": 2
+  },
+  "legal": {
+    "owner": "mtblck",
+    "codeLicense": "MIT",
+    "contact": "https://github.com/mtblck/peepless/issues"
+  },
+  "portfolio": {
+    "cover": "portfolio/cover.svg",
+    "mobile": "portfolio/cover-mobile.svg",
+    "alt": "Identical round figures with no faces walk in a line through a dark doorway, while on the wall beside it chalk tally marks in groups of five count them."
+  },
+  "exports": "all",
+  "out": "dist"
+}
