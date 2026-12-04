@@ -8,7 +8,7 @@ totals only**. There's no cookie, no visitor ID and no session. It never
 stores an IP address, a URL or a user agent. Since there's nothing about any
 one person to leak, there's no cookie banner to show either.
 
-- **About 1.4 KB** in the browser, with no dependencies.
+- **Under 2 KB** in the browser (gzipped, checked on every build), with no dependencies.
 - **Real people, not bots.** Automated browsers send nothing. Crawlers and
   link previewers are dropped on the server. A separate `human` count only
   includes visits with a real tap, key press or 10 seconds on screen.
@@ -77,7 +77,7 @@ import { start, track } from 'peepless'
 
 start({
   project: 'my-app',
-  host: 'example.com', // counts only here: not on localhost or preview URLs
+  host: 'example.com', // counts only here: not on localhost or preview URLs. A list works too.
   routes: ['/', '/blog/*', '/app/*'], // optional: page types, never the real path
   // endpoint: 'https://<ref>.supabase.co/functions/v1/peepless', // with the Edge Function
 })
@@ -89,7 +89,26 @@ track('signed_up', user.id) // with a key: at most once per key per page load (t
 
 Call `start` once, as early as you can, such as in `main.tsx` or your root
 layout's client component. It counts the first page and every client-side
-navigation after it.
+navigation after it. A `track` that runs before `start` is held (up to 20)
+and sent once `start` runs, so import order doesn't matter.
+
+**Typed events.** Give `start` your event names and `track` on what it returns
+won't compile with a typo. It's types only and adds nothing to the bundle:
+
+```ts
+export const peepless = start<'signed_up' | 'exported'>({ project: 'my-app', host: 'example.com' })
+peepless.track('exportd') // type error
+```
+
+**Is it working?** Nothing is sent on localhost, so pass `debug: true` while
+developing: each beacon is logged to the console instead of sent, on any host.
+What `start` returns also says whether it's counting, and why not:
+
+```ts
+const p = start({ project: 'my-app', host: 'example.com' })
+p.counting // false on localhost
+p.reason // 'not-live', 'automated', 'opted-out', 'no-beacon', 'no-browser' or 'debug'
+```
 
 **No bundler?** Copy `node_modules/peepless/dist/peepless.js` into your
 `public/` folder and load it from your own site:
@@ -99,7 +118,8 @@ navigation after it.
 ```
 
 Then call `window.peepless.track('exported')`. Use `data-endpoint` if the
-endpoint isn't at `/api/peepless`.
+endpoint isn't at `/api/peepless`, list several hosts in `data-host`
+separated by spaces, and add `data-debug` to log instead of sending.
 
 ## What gets counted
 
@@ -107,7 +127,7 @@ Each count is a +1 on today's (UTC) total for one name:
 
 | Counter | When |
 | --- | --- |
-| `pageview` | Every page, including client-side navigations |
+| `pageview` | Every page, including client-side navigations (see below) |
 | `visit` | The first page of a visit from another site, or from none |
 | `from:<source>` | On a visit: `search`, `ai`, `reddit`, `x`, `linkedin`, `github`, `hn`, `producthunt`, `bluesky`, `facebook`, `youtube`, `direct` or `other` |
 | `country:<cc>` | On a visit: the visitor's country (`country:us`), when your host provides it; otherwise `country:xx` |
@@ -117,7 +137,21 @@ Each count is a +1 on today's (UTC) total for one name:
 
 The browser sends the project name, the event, and on a visit the referrer's
 hostname and the route pattern. The server turns these into the counters
-above, then forgets them.
+above, then forgets them. [`openapi.yaml`](openapi.yaml) describes exactly what
+is sent, and [`docs/counters.md`](docs/counters.md) the names that are stored.
+
+### What counts as a page view
+
+- **The first page**, once it's shown (a prerendered page waits until someone sees it).
+- **A new path** through `history.pushState`, `history.replaceState`, or the
+  back and forward buttons. That covers the routers in Next.js, React Router,
+  Vue, SvelteKit and the like.
+- **A page restored from the back/forward cache**, as a page view but not a
+  new visit, the same as the full reload it stands in for.
+
+Not a page view: a change to the query string or the `#hash` alone, or a
+`pushState` to the path you're already on. So an app with a hash router
+(`/#/settings`) counts its first page only.
 
 The country comes from the header your host already sets (`x-vercel-ip-country`
 on Vercel, `cf-ipcountry` on Cloudflare, `cloudfront-viewer-country` on AWS).
@@ -147,12 +181,14 @@ The client sends nothing in these cases:
 - **From an opted-out device:** visit any page with `?peepless-ignore` once
   (`?peepless-ignore=off` undoes it). This is handy for your own devices. The
   choice is kept in that site's local storage and is never sent. You can
-  rename the parameter with `ignoreParam`.
+  rename the parameter with `ignoreParam`. A privacy page can offer the same
+  switch with `optOut()`, `optIn()` and `isOptedOut()` from `peepless` (or on
+  `window.peepless`), and it takes effect at once.
 
 The server also drops anything with a bot, crawler, previewer or tool in its
 User-Agent. That check is the only thing the User-Agent is used for. An
-address is used only to rate-limit (60 per minute per project by default) and
-is held in memory for that minute.
+address is used only to rate-limit (by default 60 beacons a minute from one
+address for one project) and is held in memory for that minute.
 
 ## Server API
 
