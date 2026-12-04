@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.4.0
+
+0.4 runs anywhere, for real.
+
+### Breaking
+
+- Node 20 or later (`engines.node` is `>=20`). 18 is past end of life and wasn't tested.
+
+### Added
+
+- `postgresStore(query)` for any Postgres, given a function that runs SQL (pg, postgres.js, Neon), and its
+  migration `starters/postgres/0001_peepless.sql`.
+- `d1Store(db)` for Cloudflare D1, its migration and a Cloudflare Workers starter (`starters/cloudflare/`).
+- A SvelteKit starter. Every starter is now typechecked in CI against the package's own types.
+- `peepless/testing`: `testStore(makeStore)` checks a store keeps the store contract. All four built-in stores
+  pass it in CI against real databases (PGlite, Miniflare's D1, and Supabase's SQL functions). `docs/stores.md`
+  explains how to write one.
+- Campaign tags: `campaigns` on a project and on the client. On a visit tagged `?ref=` or `?utm_source=`, a listed
+  tag counts as `via:<tag>` and anything else as `via:other`. The client sends `other` for an unlisted tag, so
+  a raw value never leaves the browser. Adds the beacon field `via`.
+- `respectGPC: true` (and `data-respect-gpc`): send nothing when Global Privacy Control is on. Off by default;
+  the README says why. `Reason` gains `'gpc'`.
+- `createHandler` options `address(req)` (which header the rate limit trusts) and `isBot(ua)` (replace or wrap
+  the built-in filter). The README now says plainly that the rate limit is per instance.
+- The server is smoke-tested on Deno, Bun and workerd as well as Node.
+
 ## 0.3.0
 
 0.3 reads the numbers back. It is also the first release with the 0.2 changes below, which were never

@@ -7,9 +7,12 @@ peepless  optOut
 peepless  start
 peepless  track
 peepless/server  CountRow  (type)
+peepless/server  D1Like  (type)
+peepless/server  D1StatementLike  (type)
 peepless/server  DayTotals  (type)
 peepless/server  HandlerOptions  (type)
 peepless/server  ProjectConfig  (type)
+peepless/server  Query  (type)
 peepless/server  ReadableStore  (type)
 peepless/server  SOURCES
 peepless/server  Source  (type)
@@ -19,12 +22,16 @@ peepless/server  Summary  (type)
 peepless/server  countryOf
 peepless/server  createHandler
 peepless/server  createStatsHandler
+peepless/server  d1Store
 peepless/server  isBot
 peepless/server  memoryStore
+peepless/server  postgresStore
 peepless/server  readCounts
 peepless/server  sourceOf
 peepless/server  summarize
 peepless/server  supabaseStore
+peepless/testing  TestStoreOptions  (type)
+peepless/testing  testStore
 peepless/peepless.js  (file)
 peepless/openapi.yaml  (file)
 peepless/package.json  (file)
