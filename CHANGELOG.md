@@ -3,7 +3,8 @@
 ## 1.0.0-rc.1
 
 The release candidate for 1.0, on npm under the `next` tag (`npm install peepless@next`). It runs on
-real apps for two weeks; if nothing needs to break, it becomes 1.0.0 unchanged. No code changes from 0.5.0.
+real apps for two weeks; if nothing needs to break, it becomes 1.0.0 with one change: the starters import `peepless@1`. No code
+changes from 0.5.0.
 
 - `docs/semver.md`: what 1.0 promises for the exports, the beacon, the counter names, the tables and the
   bot and source lists.
