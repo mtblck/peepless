@@ -7,6 +7,10 @@ name: Release
 # repo is public npm adds a provenance statement on its own. Keep this file's name:
 # the trusted publisher on npmjs.com (tallyjar -> Settings -> Trusted publishers,
 # repository mtblck/tallyjar, workflow release.yml) names it.
+#
+# Two jobs, so no dependency's code ever runs where the publish token can be minted:
+# "build" installs (scripts off), checks and packs with read-only access; "publish"
+# installs nothing and only uploads that tarball.
 on:
   push:
     branches: [main]
@@ -21,22 +25,20 @@ permissions:
   contents: read
 
 jobs:
-  publish:
-    name: Publish to npm
+  build:
+    name: Check and pack
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    permissions:
-      contents: write # pushes the version tag
-      id-token: write # trusted publishing and provenance
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-      # Trusted publishing needs npm 11.5.1 or newer.
-      - run: npm install -g npm@11.21.1 && npm --version
       - name: Is this version on npm yet?
         id: version
         run: |
@@ -49,14 +51,42 @@ jobs:
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.version.outputs.publish == 'true'
-        run: npm ci
+        run: npm ci --ignore-scripts
       - if: steps.version.outputs.publish == 'true'
         run: npm run check
       - if: steps.version.outputs.publish == 'true'
-        name: Publish tallyjar@${{ steps.version.outputs.version }}
-        run: npm publish --access public
+        run: npm pack
       - if: steps.version.outputs.publish == 'true'
-        name: Tag it
+        uses: actions/upload-artifact@v7
+        with:
+          name: tarball
+          path: tallyjar-${{ steps.version.outputs.version }}.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish to npm
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # pushes the version tag
+      id-token: write # trusted publishing and provenance
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: tarball
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm 11.5.1 or newer.
+      - run: npm install -g npm@11.21.1 && npm --version
+      - name: Publish tallyjar@${{ needs.build.outputs.version }}
+        run: npm publish "tallyjar-${{ needs.build.outputs.version }}.tgz" --access public
+      - name: Tag it
         run: |
-          git tag "v${{ steps.version.outputs.version }}"
-          git push origin "v${{ steps.version.outputs.version }}"
+          git tag "v${{ needs.build.outputs.version }}"
+          git push origin "v${{ needs.build.outputs.version }}"

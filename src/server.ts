@@ -80,6 +80,10 @@ export function isBot(ua: string | null | undefined): boolean {
 }
 
 const HOSTNAME = /^[a-z0-9.-]{1,253}$/
+/** Route patterns: what fits a counter name in starters/supabase/schema.sql once "page:" is in front. */
+const ROUTE = /^\/[A-Za-z0-9_\-.[\]/*]{0,99}$/
+/** Addresses remembered in one minute before new ones are dropped, so a flood can't grow memory without end. */
+const MAX_ADDRESSES = 50_000
 const PROJECT = /^[a-z0-9][a-z0-9-]{0,63}$/
 /** Event names: lowercase, digits and underscores; never one of the built-in counters. */
 export const EVENT = /^[a-z][a-z0-9_]{0,39}$/
@@ -142,6 +146,9 @@ export function checkProjects(projects: Record<string, ProjectConfig>): void {
       }
       if (u.origin !== o.replace(/\/+$/, '')) throw new Error(`tallyjar: give "${name}" an origin only (${u.origin}), with no path.`)
     }
+    for (const r of p.routes ?? []) {
+      if (!ROUTE.test(r)) throw new Error(`tallyjar: route "${r}" (project "${name}") must start with / and use letters, digits and - _ . / * [ ] only.`)
+    }
     for (const e of p.events ?? []) {
       if (!EVENT.test(e) || BUILT_IN.has(e)) throw new Error(`tallyjar: event "${e}" (project "${name}") must be lowercase letters, digits and underscores, and not pageview, visit or human.`)
     }
@@ -174,6 +181,7 @@ export function createHandler(opts: HandlerOptions): (req: Request) => Promise<R
       seen = new Map()
     }
     const n = (seen.get(key) ?? 0) + 1
+    if (n === 1 && seen.size >= MAX_ADDRESSES) return true
     seen.set(key, n)
     return n > perMinute
   }
@@ -185,6 +193,8 @@ export function createHandler(opts: HandlerOptions): (req: Request) => Promise<R
       return respond(204, { 'Access-Control-Allow-Origin': origin || '*', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', Vary: 'Origin' })
     }
     if (req.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST, OPTIONS' } })
+    // A beacon is under 300 bytes; refuse a big body before reading it.
+    if (Number(req.headers.get('content-length') ?? 0) > 1024) return respond(413, {}, 'too large')
     const raw = await req.text()
     if (raw.length > 1024) return respond(413, {}, 'too large')
     let b: Record<string, unknown>

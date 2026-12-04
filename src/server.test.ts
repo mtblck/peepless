@@ -54,6 +54,7 @@ describe('createHandler', () => {
     expect((await send({ project: 'nope', event: 'human' })).status).toBe(404)
     expect((await send('not json')).status).toBe(400)
     expect((await send('x'.repeat(2000))).status).toBe(413)
+    expect((await send('{}', { 'content-length': '5000000' })).status).toBe(413)
     expect(counts()).toEqual({ human: 1, exported: 1 })
   })
 
@@ -104,7 +105,9 @@ describe('checkProjects', () => {
     expect(() => checkProjects({ a: { origin: 'https://a.test/app' } })).toThrow(/origin only/)
     expect(() => checkProjects({ a: { origin: 'https://a.test', events: ['pageview'] } })).toThrow(/not pageview/)
     expect(() => checkProjects({ a: { origin: 'https://a.test', events: ['Signed-Up'] } })).toThrow(/underscores/)
-    expect(() => checkProjects({ a: { origin: ['https://a.test', 'https://b.test/'], events: ['signed_up'] } })).not.toThrow()
+    expect(() => checkProjects({ a: { origin: 'https://a.test', routes: ['docs/*'] } })).toThrow(/start with \//)
+    expect(() => checkProjects({ a: { origin: 'https://a.test', routes: ['/café'] } })).toThrow(/letters/)
+    expect(() => checkProjects({ a: { origin: ['https://a.test', 'https://b.test/'], events: ['signed_up'], routes: ['/', '/posts/[id]', '/docs/*'] } })).not.toThrow()
   })
 })
 

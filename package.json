@@ -9,7 +9,7 @@
   "repository": { "type": "git", "url": "git+https://github.com/mtblck/tallyjar.git" },
   "bugs": "https://github.com/mtblck/tallyjar/issues",
   "keywords": ["analytics", "privacy", "cookieless", "gdpr", "counter", "supabase", "vibe-coding", "lovable", "sendBeacon"],
-  "sideEffects": false,
+  "sideEffects": ["./dist/tallyjar.js"],
   "exports": {
     ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
     "./server": { "types": "./dist/server.d.ts", "import": "./dist/server.js" },

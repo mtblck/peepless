@@ -20,6 +20,8 @@ one person to leak, there's no cookie banner to show either.
 
 It's for small apps and side projects that want to know "is anyone using
 this?". It isn't meant for billing, ad attribution or following a user around.
+Counts are best effort: an ad blocker can stop the beacon, and someone who
+fakes the `Origin` header from a script can add counts, up to the rate limit.
 
 ## Ask your AI to add it
 

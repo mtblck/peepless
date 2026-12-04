@@ -27,7 +27,7 @@ set search_path = ''
 as $$
   insert into tallyjar.counts (day, project, counter, count)
   select coalesce(p_day, (now() at time zone 'utc')::date), p_project, c, 1
-  from unnest(p_counters[1:8]) as c
+  from (select distinct unnest(p_counters[1:8]) as c) as counters
   on conflict (day, project, counter) do update set count = tallyjar.counts.count + 1;
 $$;
 

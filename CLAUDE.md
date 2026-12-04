@@ -26,5 +26,6 @@ use npm 11 (`npx npm@11 install`): npm 10 crashes resolving jsdom's optional pee
 - **Wire format is shared with mtblck/dashboard's `/boards/api/events`.** Don't change the beacon body
   without changing that endpoint too. Matt's apps pass `endpoint: '/_mb/events'` and `ignoreParam: 'mb-ignore'`.
 - **Releases:** bump `version` in a PR; merging publishes via `release.yml` (npm trusted publishing, provenance).
+  Its build job installs with scripts off and has no token; the publish job installs nothing and uploads that tarball.
 
 Commit as `mtblck <105079242+mtblck@users.noreply.github.com>`. Open PRs as drafts.

@@ -52,10 +52,19 @@ describe('start', () => {
     expect(sent).toEqual([{ project: 'inlay', event: 'pageview', route: '/app/*', visit: true, ref: 'www.google.com' }])
   })
 
-  it('sends to /api/tallyjar unless told otherwise', () => {
+  it('sends to /api/tallyjar unless told otherwise', async () => {
     mod.start(opts)
+    mod = await fresh()
     mod.start({ ...opts, endpoint: 'https://abc.supabase.co/functions/v1/tallyjar' })
     expect(urls).toEqual(['/api/tallyjar', 'https://abc.supabase.co/functions/v1/tallyjar'])
+  })
+
+  it('starts once: a second call counts nothing twice', () => {
+    const a = mod.start(opts)
+    const b = mod.start(opts)
+    expect(b).toBe(a)
+    history.pushState(null, '', '/docs/batch/')
+    expect(sent.filter((s) => s.event === 'pageview')).toHaveLength(2)
   })
 
   it('counts client-side navigations as page views, not visits', () => {
@@ -69,6 +78,13 @@ describe('start', () => {
     Object.defineProperty(document, 'referrer', { configurable: true, value: 'https://inlaytrace.com/' })
     mod.start(opts)
     expect(sent).toEqual([{ project: 'inlay', event: 'pageview', route: '/app/*' }])
+  })
+
+  it('says once in development why it is not counting', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    mod.start({ ...opts, host: 'example.com' })
+    expect(info).not.toHaveBeenCalled() // inlaytrace.com is not localhost: stay quiet
+    info.mockRestore()
   })
 
   it('sends nothing off the live site', () => {

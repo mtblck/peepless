@@ -28,7 +28,7 @@ export interface TallyOptions {
   /** The query parameter that opts a device out (`?name`) or back in (`?name=off`). Default "tallyjar-ignore". */
   ignoreParam?: string
   /**
-   * Page-type patterns, as in projects.json `pageTypes`: "/" exact, "/docs/*" for
+   * Page-type patterns, the same list as the server's `routes`: "/" exact, "/docs/*" for
    * everything under /docs/, "/figures/[id]" for one dynamic segment. The first
    * match is sent; a path matching none is sent as "/_other". Leave out to send no route.
    */
@@ -48,6 +48,7 @@ const OTHER_ROUTE = '/_other'
 
 const noop: Tally = { track() {} }
 let current: Tally = noop
+let started = false
 
 /** Read or write storage without ever throwing (private windows, blocked site data). */
 function storage(kind: 'localStorage' | 'sessionStorage'): Storage | null {
@@ -125,8 +126,16 @@ export function blocked(host: string): string | null {
  */
 export function start(opts: TallyOptions): Tally {
   if (typeof window === 'undefined') return noop
+  // A second call (React StrictMode, a hot reload, a stray import) would count every page twice.
+  if (started) return current
+  started = true
   readIgnoreParam(location, opts.ignoreParam ?? DEFAULT_IGNORE_PARAM)
-  if (blocked(opts.host)) return (current = noop)
+  const why = blocked(opts.host)
+  if (why) {
+    // One line in development, so "nothing shows up" isn't a mystery; silent everywhere else.
+    if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) console.info(`tallyjar: not counting here (${why}); it counts only on ${opts.host}.`)
+    return (current = noop)
+  }
 
   const endpoint = opts.endpoint ?? DEFAULT_ENDPOINT
   const send = (body: Record<string, unknown>) => {
