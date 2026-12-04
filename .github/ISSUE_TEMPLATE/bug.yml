@@ -1,0 +1,32 @@
+name: Something's wrong
+description: Counts missing, wrong or doubled, an error, or the docs say one thing and the code does another.
+labels: ["type:bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: peepless version
+      placeholder: "0.1.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: endpoint
+    attributes:
+      label: Where the endpoint runs
+      options: [Next.js, Supabase Edge Function, Cloudflare Workers, Another web-standard server, Not sure]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Smallest steps that show it
+      description: The start() options and the project's entry in createHandler help most. Leave out keys and secrets.
+  - type: markdown
+    attributes:
+      value: "Nothing shows up at all? Check the [testing notes](https://github.com/mtblck/peepless/blob/main/llms.txt) first: nothing is counted on localhost, preview URLs or in Playwright."

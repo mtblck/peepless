@@ -1,0 +1,30 @@
+<!--page {"id": "stats", "description": "The peepless site's own numbers: a reference stats page built on the read API."}-->
+<section class="wrap sheet" aria-labelledby="h-stats">
+ <div class="entry"><div class="ref">7.0</div><div class="body">
+  <h1 id="h-stats">This site's own books</h1>
+  <p class="lead">The last 30 days of mattblack.space/tools/peepless, as peepless will count them. The reference stats page: a few lines on <code>readCounts</code> and <code>summarize</code>.</p>
+  <p><span class="stamp">Sample data</span> <span class="muted" style="font-size:14px;margin-left:10px">Made-up numbers for <span id="range">the last 30 days</span> (UTC), until the site counts itself with the read API.</span></p>
+ </div></div>
+ <div class="entry"><div class="ref">7.1</div><div class="body">
+  <dl class="kpis" id="kpis"></dl>
+  <div class="legend"><span><i style="background:var(--ink);opacity:.22"></i>Pageviews</span><span><i style="background:var(--ember)"></i>Visits</span><span><i style="background:var(--ink);height:3px;vertical-align:3px"></i>Humans</span></div>
+  <div class="fig" id="chart" role="img" aria-label="Daily pageviews, visits and humans over 30 days, with a spike on 18 November"></div>
+ </div></div>
+ <div class="entry"><div class="ref">7.2</div><div class="body">
+  <div class="two">
+   <div><h2>Sources</h2><div class="scroll"><table class="ledger bars" id="tSources"></table></div></div>
+   <div><h2>Countries</h2><div class="scroll"><table class="ledger bars" id="tCountries"></table></div></div>
+   <div><h2>Pages</h2><div class="scroll"><table class="ledger bars" id="tPages"></table></div></div>
+   <div><h2>Events</h2><div class="scroll"><table class="ledger bars" id="tEvents"></table></div></div>
+  </div>
+ </div></div>
+ <div class="entry"><div class="ref">7.3</div><div class="body">
+  <h2>How this folio is made</h2>
+<pre>import { readCounts, summarize, supabaseStore } from 'peepless/server' <span class="c">// coming in 0.3</span>
+
+const store = supabaseStore({ url: process.env.SUPABASE_URL!, key: process.env.SUPABASE_SERVICE_ROLE_KEY! })
+const rows = await readCounts(store, { project: 'peepless-site', since: '2026-11-05', until: '2026-12-04' })
+const s = summarize(rows)
+<span class="c">// s.pageviews, s.visits, s.humans, s.sources, s.countries, s.pages, s.events, s.days</span></pre>
+ </div></div>
+</section>

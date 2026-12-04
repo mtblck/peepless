@@ -1,0 +1,80 @@
+<!--page {"id": "setup", "description": "Add peepless to your app in two minutes: install, one table, one endpoint, one call to start(). Or hand llms.txt to your AI tool."}-->
+<section class="wrap sheet" aria-labelledby="h-setup">
+ <div class="entry"><div class="ref">2.0</div><div class="body">
+  <h1 id="h-setup">The two-minute setup</h1>
+  <p class="lead">Six entries, in order. You'll need a Supabase project and your site's production URL. Or skip to 2.7 and hand the whole recipe to your AI tool.</p>
+ </div></div>
+ <div class="entry"><div class="ref">2.1</div><div class="body">
+  <h2>Install</h2>
+  <div class="install"><code>npm install peepless</code><button class="copy" data-copy="npm install peepless">Copy</button></div>
+  <p class="muted">Zero dependencies. The browser part is about 1.4 KB gzipped, held under a 2 KB budget by the build.</p>
+ </div></div>
+ <div class="entry"><div class="ref">2.2</div><div class="body">
+  <h2>Rule the book: make the table</h2>
+  <p>In Supabase, open the SQL editor and run <a href="https://github.com/mtblck/peepless/blob/main/starters/supabase/schema.sql"><code>starters/supabase/schema.sql</code></a> once (on Lovable or Bolt, as a new migration). It creates <code>peepless.counts</code> in a schema the public API can't reach. Only your server writes to it, through <code>peepless_add</code>.</p>
+<pre><!--include src="starters/supabase/schema.sql" from="create table" to=");"--></pre>
+  <p class="note">Don't expose the <code>peepless</code> schema in the API settings. One row per day, project and counter, holding a number and nothing else.</p>
+ </div></div>
+ <div class="entry"><div class="ref">2.3</div><div class="body">
+  <h2>Add the endpoint</h2>
+  <p>Pick the one that fits. In each, list your site's origin, the events it may count, and its page patterns.</p>
+  <div class="tabs" role="tablist" aria-label="Endpoint">
+   <button role="tab" aria-selected="true" aria-controls="t1" id="tb1">Next.js</button>
+   <button role="tab" aria-selected="false" aria-controls="t2" id="tb2">Supabase Edge Function</button>
+   <button role="tab" aria-selected="false" aria-controls="t3" id="tb3">Any web-standard server</button>
+  </div>
+  <div class="tabpanel" role="tabpanel" id="t1" aria-labelledby="tb1">
+<pre><!--include src="starters/nextjs/app/api/peepless/route.ts"--></pre></div>
+  <div class="tabpanel" role="tabpanel" id="t2" aria-labelledby="tb2" hidden>
+<pre><!--include src="starters/supabase/functions/peepless/index.ts"--></pre></div>
+  <div class="tabpanel" role="tabpanel" id="t3" aria-labelledby="tb3" hidden>
+<pre><span class="c">// Remix, SvelteKit, Astro, Hono, Workers: anything with Request and Response.
+// Serve POST and OPTIONS at /api/peepless.</span>
+import { createHandler, memoryStore } from 'peepless/server'
+
+const handler = createHandler({
+  projects: { 'my-app': { origin: 'https://example.com', events: ['exported'], routes: ['/', '/blog/*'] } },
+  store: memoryStore(), <span class="c">// or supabaseStore({ url, key }), or your own { add(project, counters, day) }</span>
+  perMinute: 60,
+})
+
+export const POST = ({ request }) => handler(request)
+export const OPTIONS = ({ request }) => handler(request)</pre></div>
+  <p class="muted">A wrong setting throws when the handler is created, so a typo fails at deploy time instead of silently counting nothing.</p>
+ </div></div>
+ <div class="entry"><div class="ref">2.4</div><div class="body">
+  <h2>Start the client</h2>
+  <p>Call <code>start</code> once, in the browser, as early as you can: <code>src/main.tsx</code> in Vite, or a <code>'use client'</code> component in your root layout on Next.js. It counts the first page and every client-side navigation after it.</p>
+<pre>import { start } from 'peepless'
+
+start({
+  project: 'my-app',
+  host: 'example.com', <span class="c">// counts only here: not on localhost or preview URLs</span>
+  routes: ['/', '/blog/*', '/app/*'], <span class="c">// page types, never the real path</span>
+  <span class="c">// endpoint: 'https://&lt;ref&gt;.supabase.co/functions/v1/peepless', // with the Edge Function</span>
+})</pre>
+  <p>No bundler? Copy <code>node_modules/peepless/dist/peepless.js</code> into <code>public/</code> and load it from your own site:</p>
+<pre>&lt;script src="/peepless.js" data-project="my-app" data-host="example.com" data-routes="/ /blog/* /app/*" defer&gt;&lt;/script&gt;</pre>
+ </div></div>
+ <div class="entry"><div class="ref">2.5</div><div class="body">
+  <h2>Count the things that matter</h2>
+  <p>Where an action finishes successfully (not when a button is clicked), call <code>track</code>. Every event name must be listed in <code>events</code> on the server, or it's refused.</p>
+<pre>import { track } from 'peepless'
+
+track('exported')
+track('signed_up', user.id) <span class="c">// with a key: at most once per key per page load. The key is never sent.</span></pre>
+ </div></div>
+ <div class="entry"><div class="ref">2.6</div><div class="body">
+  <h2>Test it on the live site</h2>
+  <p>Nothing is counted on localhost, on preview URLs, or in Playwright and Puppeteer. Open the live site and look in the network tab for a <code>POST</code> to the endpoint answering <b class="num">204</b>. Or ask the book directly:</p>
+<pre>select counter, sum(count) from peepless.counts
+where day &gt; current_date - 30 group by counter order by 2 desc;</pre>
+  <p>Visit any page with <code>?peepless-ignore</code> once to stop counting your own device (<code>?peepless-ignore=off</code> undoes it).</p>
+ </div></div>
+ <div class="entry"><div class="ref">2.7</div><div class="body">
+  <h2>Or hand this to your AI tool</h2>
+  <p><a href="/tools/peepless/docs/llms/"><code>llms.txt</code></a> is the whole recipe, written for coding assistants: which starter fits your stack, where each file goes, and what not to change. Paste this into Lovable, Bolt, Cursor, Claude Code or similar:</p>
+  <div class="prompt" id="aiPrompt">Add privacy-first analytics with the <code>peepless</code> npm package. Follow https://unpkg.com/peepless/llms.txt exactly. My site is <code>https://example.com</code>. Count these actions: <code>signed_up</code>, <code>exported</code>.</div>
+  <button class="btn-s copy-p" data-copy="Add privacy-first analytics with the `peepless` npm package. Follow https://unpkg.com/peepless/llms.txt exactly. My site is `https://example.com`. Count these actions: `signed_up`, `exported`.">Copy the prompt</button>
+ </div></div>
+</section>

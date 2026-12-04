@@ -1,0 +1,80 @@
+<!--page {"id": "home", "description": "Privacy-first analytics for small apps. Peepless keeps daily totals only: no cookie, no visitor ID, no IP address, so there's no cookie banner to show."}-->
+<section class="wrap sheet" aria-labelledby="h-home">
+ <div class="entry"><div class="ref">1.1</div><div class="body">
+  <div class="hero">
+   <div>
+    <h1 id="h-home">Analytics that doesn't peep.</h1>
+    <p class="lead">Peepless keeps a daybook for your app: one line per counter per day, a number on each line, and nothing else. No cookie, no visitor ID, no IP address. There's nothing about anyone to leak, so there's no cookie banner to show.</p>
+    <div class="install"><code>npm i peepless</code><button class="copy" data-copy="npm i peepless">Copy</button></div>
+    <div class="cta"><a class="btn" href="/tools/peepless/setup/">Set it up in two minutes</a><a href="/tools/peepless/demo/">Watch a beacon get posted</a></div>
+    <ul class="facts">
+     <li>Dependencies <b>0</b></li>
+     <li>Browser client, gzipped <b>about 1.4 KB</b></li>
+     <li>Works under a strict CSP <b>script-src 'self'</b></li>
+     <li>License <b>MIT</b></li>
+    </ul>
+    <div class="stamps"><span class="stamp">Totals only</span><span class="stamp r">No names</span></div>
+   </div>
+   <div class="desk" aria-label="A ledger receiving a beacon">
+    <div class="desk-head"><h2>Today's page of <code>peepless.counts</code></h2><span class="muted" style="font-size:13px">project <code>peepless-site</code></span></div>
+    <div class="desk-grid">
+     <div class="tray" id="tray">
+      <div class="tray-label">Incoming slip (one beacon)</div>
+      <div class="slip" id="slip"></div>
+     </div>
+     <div>
+      <div class="scroll"><table class="ledger" id="homeLedger"><thead><tr><th>day</th><th>counter</th><th class="n">count</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+     </div>
+    </div>
+    <p class="status" id="status" aria-live="polite">A slip arrives with every page view. Watch it get posted.</p>
+    <div class="cta" style="margin:4px 0 0"><button class="btn" id="postBtn">Post the next slip</button><span class="muted" style="font-size:14px">peepless's real handler, running in your browser. Nothing is sent.</span></div>
+   </div>
+  </div>
+ </div></div>
+
+ <div class="entry"><div class="ref">1.2</div><div class="body">
+  <h2>What the slip is, and why it gets shredded</h2>
+  <div class="cols">
+   <div><h3>One slip per page</h3><p>On each page view the browser posts a beacon: the project, the event and, on the first page of a visit, the referrer's hostname and the route <em>pattern</em> the path matched. Under 300 bytes, sent as <code>text/plain</code>.</p></div>
+   <div><h3>Posted as +1s</h3><p>Your server turns the slip into a few counter names (<code>pageview</code>, <code>visit</code>, <code>from:hn</code>, <code>country:de</code>, <code>page:/setup/</code>) and adds one to each for today, in one table.</p></div>
+   <div><h3>Then forgotten</h3><p>The request, the address, the User-Agent and the referrer's hostname are not written anywhere. What's left is a day, a name and a number. Nobody can leak what was never entered.</p></div>
+  </div>
+ </div></div>
+
+ <div class="entry"><div class="ref">1.3</div><div class="body">
+  <div class="two">
+   <div>
+    <h2>Why keep the books this way</h2>
+    <ul class="ruled">
+     <li><b>No cookie banner.</b> It sets no cookie and stores nothing about a person, so there's nothing to ask consent for.</li>
+     <li><b>Real people, not bots.</b> Automated browsers send nothing, crawlers and link previewers are dropped on the server, and <code>human</code> counts only visits with a real tap, key press or 10 seconds on screen.</li>
+     <li><b>Your database, your numbers.</b> One web-standard handler on Next.js, Vercel, Netlify, Cloudflare, Deno or a Supabase Edge Function, writing to one table you own.</li>
+     <li><b>Fits a strict CSP.</b> Serve <code>peepless.js</code> from your own site and <code>script-src 'self'</code> is enough.</li>
+    </ul>
+   </div>
+   <div>
+    <h2>Never entered in these books</h2>
+    <ul class="ruled">
+     <li><b>Unique visitors, sessions, funnels, retention.</b> They all need something that identifies a person. That's the one thing peepless doesn't have.</li>
+     <li><b>Full URLs, search terms, free-text event properties.</b> A counter name comes from a list the server holds, never from the browser.</li>
+     <li><b>Browser, device or screen breakdowns.</b> They'd mean keeping something derived from the user agent.</li>
+     <li><b>Real-time views.</b> The unit is a day.</li>
+     <li><b>A hosted service.</b> Your database, your numbers.</li>
+    </ul>
+   </div>
+  </div>
+ </div></div>
+
+ <div class="entry"><div class="ref">1.4</div><div class="body">
+  <div class="two" style="align-items:end">
+   <div>
+    <h2>This site will keep its own daybook</h2>
+    <p>Once the read API lands, these pages count themselves with peepless and publish the numbers. Every folio you open will be a slip, and <a href="/tools/peepless/stats/">Folio 07</a> the ledger they become, built on <code>readCounts</code> and <code>summarize</code>. Until then it shows sample data, and nothing here is counted.</p>
+   </div>
+   <div>
+    <p class="note">Margin note: it's best effort. An ad blocker can stop the beacon, and someone faking the <code>Origin</code> header from a script can add counts, up to the rate limit. It's for "is anyone using this?", not for billing.</p>
+    <div class="cta"><a class="btn" href="/tools/peepless/setup/">Open the setup folio</a><a href="/tools/peepless/reference/">Read the reference</a></div>
+   </div>
+  </div>
+ </div></div>
+</section>

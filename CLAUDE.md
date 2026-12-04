@@ -9,6 +9,7 @@ recipe AI coding tools follow, so keep the two in step with the code.
 
 `npm test` · `npm run check` (typecheck, test, build, size budget, Node smoke test, pack) ·
 use npm 11 (`npx npm@11 install`): npm 10 crashes resolving jsdom's optional peers.
+The site is in `site/`, its own package and Vercel project (see site/README.md): `cd site && npm run build && npm run verify`.
 
 ## Load-bearing decisions
 

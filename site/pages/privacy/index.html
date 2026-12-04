@@ -1,0 +1,45 @@
+<!--page {"id": "privacy", "description": "Exactly what peepless sends, sees and stores, and the paragraph to paste into your privacy page."}-->
+<section class="wrap sheet" aria-labelledby="h-privacy">
+ <div class="entry"><div class="ref">6.0</div><div class="body">
+  <h1 id="h-privacy">What goes in the book, and what never does</h1>
+  <p class="lead">Daily totals only. Nothing about one person is ever stored or sent: no cookie, ID, IP, URL, path, user agent or time of day.</p>
+ </div></div>
+ <div class="entry"><div class="ref">6.1</div><div class="body">
+  <div class="scroll"><table class="spec stack">
+   <thead><tr><th>Item</th><th>Sent by the browser</th><th>Seen by the server</th><th>Stored</th></tr></thead>
+   <tbody>
+    <tr><td data-l="Item" class="item">The day (UTC)</td><td data-l="Sent by the browser">No</td><td data-l="Seen by the server">Clock</td><td data-l="Stored">Yes, as the row's day</td></tr>
+    <tr><td data-l="Item" class="item">Project name</td><td data-l="Sent by the browser">Yes</td><td data-l="Seen by the server">Yes</td><td data-l="Stored">Yes</td></tr>
+    <tr><td data-l="Item" class="item">Event name</td><td data-l="Sent by the browser">Yes</td><td data-l="Seen by the server">Checked against your list</td><td data-l="Stored">Yes, as a counter</td></tr>
+    <tr><td data-l="Item" class="item">Referrer hostname</td><td data-l="Sent by the browser">On a visit</td><td data-l="Seen by the server">Turned into from:&lt;source&gt;</td><td data-l="Stored" class="muted">No</td></tr>
+    <tr><td data-l="Item" class="item">Route pattern</td><td data-l="Sent by the browser">With routes</td><td data-l="Seen by the server">Checked against your list</td><td data-l="Stored">Yes, as page:&lt;pattern&gt;</td></tr>
+    <tr><td data-l="Item" class="item">Country header</td><td data-l="Sent by the browser">No: the host adds it</td><td data-l="Seen by the server">On a visit</td><td data-l="Stored">Yes, as country:&lt;cc&gt;</td></tr>
+    <tr><td data-l="Item" class="item">User-Agent</td><td data-l="Sent by the browser">No: the browser adds it</td><td data-l="Seen by the server">Only to drop named bots</td><td data-l="Stored" class="muted">No</td></tr>
+    <tr><td data-l="Item" class="item">IP address</td><td data-l="Sent by the browser">No: the network adds it</td><td data-l="Seen by the server">Rate limit, in memory for a minute</td><td data-l="Stored" class="muted">No</td></tr>
+    <tr><td data-l="Item" class="item">Full URL, path, query</td><td data-l="Sent by the browser">No</td><td data-l="Seen by the server">No</td><td data-l="Stored" class="muted">No</td></tr>
+    <tr><td data-l="Item" class="item">Cookie, visitor ID, session</td><td data-l="Sent by the browser">None exist</td><td data-l="Seen by the server">No</td><td data-l="Stored" class="muted">No</td></tr>
+    <tr><td data-l="Item" class="item">Time of day, screen, device</td><td data-l="Sent by the browser">No</td><td data-l="Seen by the server">No</td><td data-l="Stored" class="muted">No</td></tr>
+    <tr><td data-l="Item" class="item">The key in track(event, key)</td><td data-l="Sent by the browser">No: stays in the browser</td><td data-l="Seen by the server">No</td><td data-l="Stored" class="muted">No</td></tr>
+   </tbody></table></div>
+  <div class="stamps"><span class="stamp">Totals only</span><span class="stamp r">No names</span><span class="stamp">No cookie</span></div>
+ </div></div>
+ <div class="entry"><div class="ref">6.2</div><div class="body">
+  <h2>The paragraph for your privacy page</h2>
+  <p>Accurate as written. Paste it in as is.</p>
+  <blockquote class="prompt" id="privText">We count visits with peepless, which keeps daily totals only: how many pages were viewed, which sites and countries visits came from, and how many times features were used. No cookies, identifiers, IP addresses or browsing history are stored.</blockquote>
+  <button class="btn-s copy-p" data-copy-from="privText">Copy the paragraph</button>
+  <p class="note" style="margin-top:18px">And don't wrap peepless in a cookie banner. It sets no cookies and stores nothing about a person.</p>
+ </div></div>
+ <div class="entry"><div class="ref">6.3</div><div class="body">
+  <div class="two">
+   <div>
+    <h2>Global Privacy Control</h2>
+    <p>Not honoured by default, on purpose. Peepless stores nothing about a person, so there's nothing for GPC to forbid, and honouring it would only undercount. If you'd rather, <code>respectGPC: true</code> sends nothing when GPC is on. <span class="tag soon">coming in 0.4</span></p>
+   </div>
+   <div>
+    <h2>Opting out a device</h2>
+    <p>Visit any page with <code>?peepless-ignore</code> once; <code>?peepless-ignore=off</code> undoes it. The choice lives in that site's local storage and is never sent. <code>optOut()</code> and <code>optIn()</code> do the same from code. <span class="tag soon">coming in 0.2</span></p>
+   </div>
+  </div>
+ </div></div>
+</section>
