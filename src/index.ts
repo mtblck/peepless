@@ -175,7 +175,7 @@ export function start<E extends string = string>(opts: PeeplessOptions): Peeples
         body.visit = true
         body.ref = ref
         const q = new URLSearchParams(location.search)
-        const tag = (q.get('ref') ?? q.get('utm_source'))?.trim().toLowerCase()
+        const tag = (q.get('ref') || q.get('utm_source'))?.trim().toLowerCase()
         if (tag && opts.campaigns) body.via = opts.campaigns.includes(tag) ? tag : 'other'
       }
       // An opted-out device's visit isn't counted, so its engagement mustn't be either,

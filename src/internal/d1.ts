@@ -21,7 +21,7 @@ where project = ?1 and day between ?2 and ?3 order by day, counter`
 export function d1Store(db: D1Like): ReadableStore {
   return {
     async add(project: string, counters: readonly string[], day: string): Promise<void> {
-      const unique = [...new Set(counters)].slice(0, 8)
+      const unique = [...new Set(counters.slice(0, 8))]
       if (unique.length) await db.batch(unique.map((c) => db.prepare(ADD).bind(day, project, c)))
     },
     async read(project: string, since: string, until: string): Promise<CountRow[]> {

@@ -29,7 +29,8 @@ export function myStore(db: MyDb): ReadableStore {
 ## The rules
 
 1. **An add is atomic.** Two beacons at once must both count, so use one upsert statement
-   (`insert ... on conflict do update set count = count + 1`) or a transaction, never a read
+   (`insert ... on conflict do update set count = <table>.count + 1`; Postgres needs the
+   table name there, SQLite doesn't mind it) or a transaction, never a read
    followed by a write.
 2. **A counter named twice in one add counts once.** De-duplicate first.
 3. **An add with no counters changes nothing.**

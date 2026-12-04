@@ -27,7 +27,7 @@ export const PROJECT = /^[a-z0-9][a-z0-9-]{0,63}$/
 /** Event names: lowercase, digits and underscores; never one of the built-in counters. */
 export const EVENT = /^[a-z][a-z0-9_]{0,39}$/
 export const BUILT_IN: readonly string[] = ['pageview', 'visit', 'human']
-/** Route patterns: what fits a counter name in starters/supabase/schema.sql once "page:" is in front. */
 /** Campaign tags: lowercase letters, digits, - and _. "other" is what an unlisted tag counts as. */
 export const CAMPAIGN = /^[a-z0-9][a-z0-9_-]{0,39}$/
+/** Route patterns: what fits a counter name in starters/supabase/schema.sql once "page:" is in front. */
 export const ROUTE = /^\/[A-Za-z0-9_\-.[\]/*]{0,99}$/

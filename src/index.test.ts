@@ -234,7 +234,7 @@ describe('campaign tags', () => {
   })
 
   it('reads utm_source too, and sends nothing without campaigns or a visit', async () => {
-    history.replaceState(null, '', '/app/?utm_source=launch')
+    history.replaceState(null, '', '/app/?ref=&utm_source=launch')
     mod.start({ ...opts, campaigns: ['launch'] })
     expect(sent[0].via).toBe('launch')
     mod = await fresh()

@@ -100,6 +100,7 @@ start({
   project: 'my-app',
   host: 'example.com', // counts only here: not on localhost or preview URLs. A list works too.
   routes: ['/', '/blog/*', '/app/*'], // optional: page types, never the real path
+  // campaigns: ['newsletter', 'launch'], // optional: ?ref= tags to count; list them in the server's project too
   // endpoint: 'https://<ref>.supabase.co/functions/v1/peepless', // with the Edge Function
 })
 
@@ -140,7 +141,9 @@ p.reason // 'not-live', 'automated', 'opted-out', 'no-beacon', 'no-browser' or '
 
 Then call `window.peepless.track('exported')`. Use `data-endpoint` if the
 endpoint isn't at `/api/peepless`, list several hosts in `data-host`
-separated by spaces, and add `data-debug` to log instead of sending.
+separated by spaces, `data-campaigns="newsletter launch"` for campaign tags,
+`data-respect-gpc` to honour Global Privacy Control, and `data-debug` to log
+instead of sending.
 
 ## What gets counted
 
@@ -302,8 +305,8 @@ rules as the built-in ones.
 Something like this is accurate:
 
 > We count visits with peepless, which keeps daily totals only: how many pages
-> were viewed, which sites and countries visits came from, and how many times
-> features were used. No cookies, identifiers, IP addresses or browsing history
+> were viewed, which sites, tagged links and countries visits came from, and how
+> many times features were used. No cookies, identifiers, IP addresses or browsing history
 > are stored, and nothing is shared with anyone else.
 
 ## License

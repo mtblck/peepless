@@ -172,7 +172,9 @@ export function createHandler(opts: HandlerOptions): (req: Request) => Promise<R
       seen = new Map()
     }
     const n = (seen.get(key) ?? 0) + 1
-    if (n === 1 && seen.size >= MAX_ADDRESSES) return true
+    // A flood of made-up addresses fills the map; past that, new addresses are counted, not
+    // dropped, so the flood can't stop real visitors being counted for the rest of the minute.
+    if (n === 1 && seen.size >= MAX_ADDRESSES) return false
     seen.set(key, n)
     return n > perMinute
   }

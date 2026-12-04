@@ -10,8 +10,16 @@ import supabaseSchema from '../starters/supabase/schema.sql?raw'
 import { d1Store, memoryStore, postgresStore, supabaseStore, type Store } from './server'
 import { testStore } from './testing'
 
+// PGlite is one connection, so for the Postgres-backed stores the atomicity check runs its adds
+// one after another; it proves the SQL, not concurrency. A read-then-write store still fails it.
 describe('the store contract', () => {
   it('memoryStore keeps it', () => testStore(() => memoryStore()))
+
+  it('accepts rows whose keys come in another order', () =>
+    testStore(() => {
+      const m = memoryStore()
+      return { add: m.add, read: async (p: string, s: string, u: string) => (await m.read(p, s, u)).map(({ day, counter, count }) => ({ count, counter, day })) }
+    }))
 
   it('postgresStore keeps it, and its migration runs twice', async () => {
     const pg = new PGlite()

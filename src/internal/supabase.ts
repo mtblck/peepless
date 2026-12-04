@@ -12,10 +12,12 @@ const PAGE = 1000
 
 export function supabase(opts: SupabaseOptions) {
   const f = opts.fetch ?? fetch
-  const base = `${opts.url.replace(/\/+$/, '')}/rest/v1/rpc/`
+  // A missing URL or key (an unset env var at import time) fails on the first call, not on load.
+  const url = String(opts.url ?? ''), key = String(opts.key ?? '')
+  const base = `${url.replace(/\/+$/, '')}/rest/v1/rpc/`
   // Legacy service_role keys are JWTs and go in Authorization too; new sb_secret_ keys go in apikey alone.
-  const headers: Record<string, string> = { apikey: opts.key, 'Content-Type': 'application/json' }
-  if (opts.key.startsWith('eyJ')) headers.Authorization = `Bearer ${opts.key}`
+  const headers: Record<string, string> = { apikey: key, 'Content-Type': 'application/json' }
+  if (key.startsWith('eyJ')) headers.Authorization = `Bearer ${key}`
   const call = (fn: string, args: unknown, query = '') => f(base + fn + query, { method: 'POST', headers, body: JSON.stringify(args) })
   const fail = async (res: Response) => new Error(`Supabase answered ${res.status}: ${(await res.text()).slice(0, 200)}`)
   return {

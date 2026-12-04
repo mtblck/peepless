@@ -58,7 +58,8 @@ export async function testStore(makeStore: () => Store | Promise<Store>, opts: T
     const p = fresh()
     await store.add(p, ['pageview', 'visit', 'from:search'], '2000-01-02')
     const rows = await read(p)
-    const sorted = [...rows].sort((a, b) => (a.counter < b.counter ? -1 : 1))
+    // Compared field by field, so a store may return the keys in any order.
+    const sorted = rows.map((r) => ({ day: r.day, counter: r.counter, count: r.count })).sort((a, b) => (a.counter < b.counter ? -1 : 1))
     check(
       JSON.stringify(sorted) ===
         JSON.stringify([
