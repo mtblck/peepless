@@ -3,7 +3,7 @@
 // the docs appendices. Everything is read from the repo at build time, so the site
 // can't drift from the package, the starters or the README.
 import { copyFileSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, posix, relative, resolve } from 'node:path'
 import { Marked, type Tokens } from 'marked'
 import type { Plugin } from 'vite'
 import { SOURCES } from '../../src/server.ts'
@@ -32,8 +32,10 @@ export const DOCS = [
   ['llms', 'llms.txt', 'llms.txt', 'The recipe coding assistants follow, the same file as <a href="https://unpkg.com/peepless/llms.txt">unpkg.com/peepless/llms.txt</a>.'],
   ['changelog', 'CHANGELOG.md', 'Changelog', ''],
   ['security', 'SECURITY.md', 'Security policy', ''],
+  ['semver', 'docs/semver.md', 'What 1.0 promises', ''],
+  ['migrating', 'docs/migrating.md', 'Moving to 1.0', ''],
 ] as const
-const LETTERS = 'ABCD'
+const LETTERS = 'ABCDEF'
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 const read = (p: string) => readFileSync(resolve(REPO, p), 'utf8')
@@ -52,13 +54,17 @@ function svg(file: string): string {
 const slug = (t: string) =>
   t.toLowerCase().replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/g, '').replace(/[^a-z0-9 -]/g, '').trim().replace(/\s+/g, '-')
 
-/** Links between the docs stay on the site; other repo paths go to GitHub. */
-function docHref(href: string): string {
-  const [path, hash] = href.split('#')
-  const doc = DOCS.find((d) => d[1] === path.replace(/^\.\//, ''))
-  if (doc) return `${BASE}docs/${doc[0]}/${hash ? `#${hash}` : ''}`
+/** Links between the docs stay on the site; other repo paths go to GitHub. `from` is the linking file. */
+function docHref(href: string, from: string): string {
   if (href.startsWith('#') || /^[a-z]+:/i.test(href)) return href
-  return `${GH}/blob/main/${href.replace(/^\.\//, '')}`
+  const [rel, hash] = href.split('#')
+  const path = posix.normalize(posix.join(posix.dirname(from), rel))
+  const tail = hash ? `#${hash}` : ''
+  const doc = DOCS.find((d) => d[1] === path)
+  if (doc) return `${BASE}docs/${doc[0]}/${tail}`
+  // The counter-name contract is the counters folio.
+  if (path === 'docs/counters.md') return `${BASE}counters/${tail}`
+  return `${GH}/blob/main/${path}${tail}`
 }
 
 function renderDoc(file: string) {
@@ -73,12 +79,14 @@ function renderDoc(file: string) {
         return `<h${depth} id="${id}">${html}</h${depth}>\n`
       },
       link(this: { parser: { parseInline(t: Tokens.Generic[]): string } }, { href, tokens }: Tokens.Link) {
-        const h = docHref(href)
+        const h = docHref(href, file)
         return `<a href="${esc(h)}">${this.parser.parseInline(tokens)}</a>`
       },
     },
   })
   const src = read(file).replace(/^---\n[\s\S]*?\n---\n/, '')
+    // The README's logo and badges are for GitHub: the site has its own header, and its CSP loads no outside images.
+    .replace(/<!-- github-only -->[\s\S]*?<!-- \/github-only -->\n*/g, '')
   const html = (md.parse(src) as string).replace(/<table>/g, '<div class="scroll"><table>').replace(/<\/table>/g, '</table></div>')
   return { html, toc }
 }

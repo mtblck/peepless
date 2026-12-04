@@ -20,7 +20,7 @@ if (!base) {
   base = server.resolvedUrls.local[0].replace(/\/$/, '')
   base = base.endsWith('/tools/peepless') ? `${base}/` : `${base}/tools/peepless/`
 }
-const PAGES = ['', 'setup/', 'demo/', 'reference/', 'counters/', 'privacy/', 'stats/', 'docs/readme/', 'docs/llms/', 'docs/changelog/', 'docs/security/']
+const PAGES = ['', 'setup/', 'demo/', 'reference/', 'counters/', 'privacy/', 'stats/', 'docs/readme/', 'docs/llms/', 'docs/changelog/', 'docs/security/', 'docs/semver/', 'docs/migrating/']
 const VIEWS = [
   ['desktop', { width: 1440, height: 900 }],
   ['phone', { width: 390, height: 844 }],
