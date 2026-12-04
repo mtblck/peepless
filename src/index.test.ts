@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 // @vitest-environment-options {"url": "https://inlaytrace.com/app/?x=1"}
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
+import { routeOf } from './internal/routes'
 
 type Mod = typeof import('./index')
-const pushState = history.pushState
+const { pushState, replaceState } = history
 let sent: Record<string, unknown>[]
 let mod: Mod
 
@@ -13,6 +14,10 @@ async function fresh(): Promise<Mod> {
 }
 
 let urls: string[]
+// Each fresh module adds window listeners; take them off again so earlier tests' copies stay quiet.
+const listeners: Parameters<typeof window.addEventListener>[] = []
+const addListener = window.addEventListener.bind(window)
+window.addEventListener = ((...args: Parameters<typeof window.addEventListener>) => (listeners.push(args), addListener(...args))) as typeof window.addEventListener
 
 beforeEach(async () => {
   sent = []
@@ -24,25 +29,29 @@ beforeEach(async () => {
   localStorage.clear()
   sessionStorage.clear()
   history.pushState = pushState
+  history.replaceState = replaceState
   history.replaceState(null, '', '/app/')
   vi.useFakeTimers()
   mod = await fresh()
 })
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+  vi.useRealTimers()
+  for (const [type, fn, o] of listeners.splice(0)) window.removeEventListener(type, fn, o as boolean | EventListenerOptions)
+})
 
 const opts = { project: 'inlay', host: 'inlaytrace.com', routes: ['/', '/app/*', '/docs/*', '/figures/[id]'] }
 
 describe('routeOf', () => {
   it('matches exact, wildcard and dynamic patterns, never returning the real path', () => {
     const r = ['/', '/app/*', '/docs/*', '/figures/[id]']
-    expect(mod.routeOf('/', r)).toBe('/')
-    expect(mod.routeOf('/app/', r)).toBe('/app/*')
-    expect(mod.routeOf('/app', r)).toBe('/app/*')
-    expect(mod.routeOf('/docs/features/export/', r)).toBe('/docs/*')
-    expect(mod.routeOf('/figures/123', r)).toBe('/figures/[id]')
-    expect(mod.routeOf('/figures/123/edit', r)).toBe('/_other')
-    expect(mod.routeOf('/secret-page', r)).toBe('/_other')
-    expect(mod.routeOf('/anything', ['/*'])).toBe('/*')
+    expect(routeOf('/', r)).toBe('/')
+    expect(routeOf('/app/', r)).toBe('/app/*')
+    expect(routeOf('/app', r)).toBe('/app/*')
+    expect(routeOf('/docs/features/export/', r)).toBe('/docs/*')
+    expect(routeOf('/figures/123', r)).toBe('/figures/[id]')
+    expect(routeOf('/figures/123/edit', r)).toBe('/_other')
+    expect(routeOf('/secret-page', r)).toBe('/_other')
+    expect(routeOf('/anything', ['/*'])).toBe('/*')
   })
 })
 
@@ -116,7 +125,7 @@ describe('opting out', () => {
     history.replaceState(null, '', '/app/?peepless-ignore#top')
     mod.start(opts)
     expect(location.pathname + location.search + location.hash).toBe('/app/#top')
-    expect(mod.ignored()).toBe(true)
+    expect(mod.isOptedOut()).toBe(true)
     mod.track('traced')
     expect(sent).toEqual([])
   })
@@ -125,7 +134,7 @@ describe('opting out', () => {
     localStorage.setItem('peepless:ignore', '1')
     history.replaceState(null, '', '/app/?peepless-ignore=off')
     mod.start(opts)
-    expect(mod.ignored()).toBe(false)
+    expect(mod.isOptedOut()).toBe(false)
     expect(sent).toHaveLength(1)
   })
 
@@ -133,7 +142,7 @@ describe('opting out', () => {
     history.replaceState(null, '', '/app/?mb-ignore')
     mod.start({ ...opts, ignoreParam: 'mb-ignore' })
     expect(location.search).toBe('')
-    expect(mod.ignored()).toBe(true)
+    expect(mod.isOptedOut()).toBe(true)
   })
 })
 
@@ -154,7 +163,149 @@ describe('track', () => {
     ])
   })
 
-  it('does nothing before start', () => {
+  it('sends nothing before start', () => {
+    mod.track('traced')
+    expect(sent).toEqual([])
+  })
+})
+
+describe('hosts', () => {
+  it('counts on any of several hosts, with or without www.', async () => {
+    mod.start({ ...opts, host: ['example.com', 'inlaytrace.com'] })
+    expect(sent).toHaveLength(1)
+    mod = await fresh()
+    history.replaceState(null, '', '/app/')
+    const p = mod.start({ ...opts, host: ['example.com', 'example.org'] })
+    expect(p.reason).toBe('not-live')
+    expect(sent).toHaveLength(1)
+  })
+})
+
+describe('optOut and optIn', () => {
+  it('stops the next beacon mid-session, and optIn starts them again', () => {
+    const p = mod.start(opts)
+    expect(p.counting).toBe(true)
+    mod.optOut()
+    expect(mod.isOptedOut()).toBe(true)
+    expect(p).toMatchObject({ counting: false, reason: 'opted-out' })
+    mod.track('traced')
+    history.pushState(null, '', '/docs/')
+    expect(sent).toHaveLength(1)
+    mod.optIn()
+    expect(p).toMatchObject({ counting: true, reason: null })
+    mod.track('traced')
+    expect(sent[sent.length - 1]).toEqual({ project: 'inlay', event: 'traced' })
+  })
+
+  it('is the same switch as ?peepless-ignore, and works before start', () => {
+    mod.optOut()
+    expect(localStorage.getItem('peepless:ignore')).toBe('1')
+    const p = mod.start(opts)
+    expect(p.reason).toBe('opted-out')
+    expect(sent).toEqual([])
+  })
+})
+
+describe('counting and reason', () => {
+  it('say why nothing is sent', async () => {
+    expect(mod.start(opts)).toMatchObject({ counting: true, reason: null })
+    mod = await fresh()
+    expect(mod.start({ ...opts, host: 'example.com' })).toMatchObject({ counting: false, reason: 'not-live' })
+    mod = await fresh()
+    Object.defineProperty(navigator, 'webdriver', { configurable: true, value: true })
+    expect(mod.start(opts)).toMatchObject({ counting: false, reason: 'automated' })
+  })
+})
+
+describe('debug', () => {
+  it('logs each beacon instead of sending it, even off the live site', () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const p = mod.start({ ...opts, host: 'example.com', debug: true })
+    p.track('traced')
+    expect(sent).toEqual([])
+    expect(p).toMatchObject({ counting: false, reason: 'debug' })
+    expect(info.mock.calls).toEqual([
+      ['peepless (debug, not sent):', '/api/peepless', { project: 'inlay', event: 'pageview', route: '/app/*', visit: true, ref: 'www.google.com' }],
+      ['peepless (debug, not sent):', '/api/peepless', { project: 'inlay', event: 'traced' }],
+    ])
+    info.mockRestore()
+  })
+
+  it('still sends nothing from an automated browser', () => {
+    Object.defineProperty(navigator, 'webdriver', { configurable: true, value: true })
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    expect(mod.start({ ...opts, debug: true }).reason).toBe('automated')
+    expect(info).not.toHaveBeenCalled()
+    info.mockRestore()
+  })
+})
+
+describe('typed events', () => {
+  it('narrows track to the listed names, and stays open without them', () => {
+    const p = mod.start<'traced' | 'exported'>(opts)
+    p.track('traced')
+    // @ts-expect-error: not one of the listed events
+    p.track('tracd')
+    expectTypeOf(p.track).parameter(0).toEqualTypeOf<'traced' | 'exported'>()
+    expectTypeOf(mod.start(opts).track).parameter(0).toEqualTypeOf<string>()
+  })
+})
+
+describe('what counts as a page view', () => {
+  const views = () => sent.filter((b) => b.event === 'pageview').map((b) => b.route)
+
+  it('a new path through pushState, replaceState or back/forward', () => {
+    mod.start(opts)
+    history.pushState(null, '', '/docs/a')
+    history.replaceState(null, '', '/figures/1')
+    history.pushState(null, '', '/')
+    // Back/forward: the browser changes the address, then fires popstate.
+    replaceState.call(history, null, '', '/docs/b')
+    dispatchEvent(new PopStateEvent('popstate'))
+    expect(views()).toEqual(['/app/*', '/docs/*', '/figures/[id]', '/', '/docs/*'])
+  })
+
+  it('not a change to the query or hash alone, so a hash router counts its first page only', () => {
+    mod.start(opts)
+    history.pushState(null, '', '/app/?tab=2')
+    history.replaceState(null, '', '/app/?tab=3#top')
+    location.hash = '#/settings'
+    dispatchEvent(new HashChangeEvent('hashchange'))
+    expect(views()).toEqual(['/app/*'])
+  })
+
+  it('a page restored from the back/forward cache, as a page view and not a visit', () => {
+    mod.start(opts)
+    const restored = new Event('pageshow')
+    Object.defineProperty(restored, 'persisted', { value: true })
+    dispatchEvent(restored)
+    dispatchEvent(new Event('pageshow')) // a normal load's pageshow: already counted
+    expect(sent.filter((b) => b.event === 'pageview')).toEqual([
+      { project: 'inlay', event: 'pageview', route: '/app/*', visit: true, ref: 'www.google.com' },
+      { project: 'inlay', event: 'pageview', route: '/app/*' },
+    ])
+  })
+})
+
+describe('track before start', () => {
+  it('is held and sent once start runs, after the first page view', () => {
+    mod.track('traced', 'a')
+    mod.track('traced', 'a')
+    mod.track('exported')
+    expect(sent).toEqual([])
+    mod.start(opts)
+    expect(sent.map((b) => b.event)).toEqual(['pageview', 'traced', 'exported'])
+  })
+
+  it('holds at most 20', () => {
+    for (let i = 0; i < 30; i++) mod.track('traced')
+    mod.start(opts)
+    expect(sent.filter((b) => b.event === 'traced')).toHaveLength(20)
+  })
+
+  it('is dropped off the live site, and never sent later', () => {
+    mod.track('traced')
+    mod.start({ ...opts, host: 'example.com' })
     mod.track('traced')
     expect(sent).toEqual([])
   })

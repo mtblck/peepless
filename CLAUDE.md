@@ -25,6 +25,9 @@ use npm 11 (`npx npm@11 install`): npm 10 crashes resolving jsdom's optional pee
   Next.js, Vercel, Netlify, Cloudflare, Deno and Supabase Edge Functions.
 - **Wire format is shared with mtblck/dashboard's `/boards/api/events`.** Don't change the beacon body
   without changing that endpoint too. Matt's apps pass `endpoint: '/_mb/events'` and `ignoreParam: 'mb-ignore'`.
+- **Contracts are checked, not just written:** `openapi.yaml` is the beacon's contract and `src/openapi.test.ts`
+  replays its examples; `docs/counters.md` is the counter-name contract; `scripts/exports.txt` lists every public
+  name (`npm run exports -- --update` after a deliberate change). Shared code lives in `src/internal/`, outside `exports`.
 - **Releases:** bump `version` in a PR; merging publishes via `release.yml` (npm trusted publishing, provenance).
   Its build job installs with scripts off and has no token; the publish job installs nothing and uploads that tarball.
 
