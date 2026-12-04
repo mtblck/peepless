@@ -101,6 +101,39 @@ describe('createHandler', () => {
   })
 })
 
+describe('campaigns, address and isBot', () => {
+  it('counts a listed campaign tag and other for the rest, only on a visit of a project with campaigns', async () => {
+    const store = memoryStore()
+    const handler = createHandler({ projects: { a: { origin: 'https://a.test', campaigns: ['newsletter'] }, b: { origin: 'https://b.test' } }, store, country: () => null })
+    const send = (p: string, body: object) => handler(new Request('https://x.test', { method: 'POST', headers: { origin: `https://${p}.test` }, body: JSON.stringify({ project: p, event: 'pageview', ...body }) }))
+    await send('a', { visit: true, via: 'newsletter' })
+    await send('a', { visit: true, via: 'Robert@example.com' })
+    await send('a', { via: 'newsletter' })
+    await send('b', { visit: true, via: 'newsletter' })
+    const via = [...store.totals.keys()].filter((k) => k.includes('via:')).map((k) => k.split('|').slice(1).join('|'))
+    expect(via.sort()).toEqual(['a|via:newsletter', 'a|via:other'])
+    expect(() => checkProjects({ a: { origin: 'https://a.test', campaigns: ['other'] } })).toThrow(/not "other"/)
+    expect(() => checkProjects({ a: { origin: 'https://a.test', campaigns: ['Spring Sale'] } })).toThrow(/lowercase/)
+  })
+
+  it('keys the rate limit on the address option, and drops what isBot says', async () => {
+    const store = memoryStore()
+    const handler = createHandler({
+      projects: { a: { origin: 'https://a.test' } },
+      store,
+      perMinute: 1,
+      address: (req) => req.headers.get('cf-connecting-ip'),
+      isBot: (ua) => isBot(ua) || /mymonitor/i.test(ua ?? ''),
+    })
+    const send = (headers: Record<string, string>) => handler(new Request('https://x.test', { method: 'POST', headers: { origin: 'https://a.test', ...headers }, body: '{"project":"a","event":"human"}' }))
+    // A forged x-forwarded-for no longer gets a fresh bucket.
+    await send({ 'cf-connecting-ip': '198.51.100.7', 'x-forwarded-for': '1.1.1.1' })
+    await send({ 'cf-connecting-ip': '198.51.100.7', 'x-forwarded-for': '2.2.2.2' })
+    await send({ 'cf-connecting-ip': '198.51.100.8', 'user-agent': 'MyMonitor/1.0' })
+    expect([...store.totals.values()]).toEqual([1])
+  })
+})
+
 describe('createHandler checks its projects', () => {
   it('throws on a bad name, origin or event', () => {
     expect(() => checkProjects({ 'My App': { origin: 'https://a.test' } })).toThrow(/lowercase/)

@@ -1,6 +1,6 @@
 {
   "name": "peepless",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Privacy-first analytics for your vibe-coded app: daily totals of page views, real visitors, countries and the things people do. No cookies, no IDs, under 2 KB.",
   "type": "module",
   "license": "MIT",
@@ -37,6 +37,10 @@
       "types": "./dist/server.d.ts",
       "import": "./dist/server.js"
     },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "import": "./dist/testing.js"
+    },
     "./peepless.js": "./dist/peepless.js",
     "./openapi.yaml": "./openapi.yaml",
     "./package.json": "./package.json"
@@ -47,24 +51,28 @@
     "llms.txt",
     "openapi.yaml",
     "docs/counters.md",
+    "docs/stores.md",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"
   ],
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "scripts": {
     "build": "vite build -c vite.config.ts && vite build -c vite.auto.config.ts && vite build -c vite.cli.config.ts && tsc -p tsconfig.json",
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json && tsc -p tsconfig.starters.json && tsc -p tsconfig.starters-cloudflare.json",
     "size": "node scripts/size.mjs",
-    "smoke": "node scripts/smoke.mjs",
+    "smoke": "node scripts/smoke.mjs && node scripts/smoke-runtimes.mjs && node scripts/smoke-runtimes.mjs workerd",
     "exports": "node scripts/exports.mjs",
     "check": "npm run typecheck && npm test && npm run build && npm run exports && npm run size && npm run smoke && npm pack --dry-run"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "5.20261114.1",
+    "@electric-sql/pglite": "0.5.16",
     "jsdom": "29.1.1",
+    "miniflare": "4.20260730.0",
     "typescript": "7.0.2",
     "vite": "8.3.4",
     "vitest": "5.0.5",

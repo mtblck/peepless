@@ -18,7 +18,7 @@ create table if not exists peepless.counts (
 alter table peepless.counts enable row level security;
 revoke all on peepless.counts from public, anon, authenticated;
 
--- Adds one to each counter for the day. At most 8 counters per call (a beacon makes 1 to 5).
+-- Adds one to each counter for the day. At most 8 counters per call (a beacon makes 1 to 6).
 create or replace function public.peepless_add(p_project text, p_counters text[], p_day date default null)
 returns void
 language sql

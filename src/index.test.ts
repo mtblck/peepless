@@ -221,6 +221,46 @@ describe('opting back in', () => {
   })
 })
 
+describe('campaign tags', () => {
+  it('sends a listed ?ref= tag on a visit, and any other value as other', async () => {
+    history.replaceState(null, '', '/app/?ref=Newsletter')
+    mod.start({ ...opts, campaigns: ['newsletter'] })
+    expect(sent[0]).toMatchObject({ visit: true, via: 'newsletter' })
+    mod = await fresh()
+    history.replaceState(null, '', '/app/?ref=user-8812')
+    mod.start({ ...opts, campaigns: ['newsletter'] })
+    expect(sent[1]).toMatchObject({ visit: true, via: 'other' })
+    expect(JSON.stringify(sent)).not.toContain('8812')
+  })
+
+  it('reads utm_source too, and sends nothing without campaigns or a visit', async () => {
+    history.replaceState(null, '', '/app/?ref=&utm_source=launch')
+    mod.start({ ...opts, campaigns: ['launch'] })
+    expect(sent[0].via).toBe('launch')
+    mod = await fresh()
+    mod.start(opts)
+    expect(sent[1].via).toBeUndefined()
+    mod = await fresh()
+    Object.defineProperty(document, 'referrer', { configurable: true, value: 'https://inlaytrace.com/' })
+    mod.start({ ...opts, campaigns: ['launch'] })
+    expect(sent[2].via).toBeUndefined()
+  })
+})
+
+describe('respectGPC', () => {
+  afterEach(() => Object.defineProperty(navigator, 'globalPrivacyControl', { configurable: true, value: undefined }))
+
+  it('sends nothing under Global Privacy Control only when asked to', async () => {
+    Object.defineProperty(navigator, 'globalPrivacyControl', { configurable: true, value: true })
+    expect(mod.start(opts).counting).toBe(true)
+    mod = await fresh()
+    const p = mod.start({ ...opts, respectGPC: true })
+    expect(p.reason).toBe('gpc')
+    p.track('traced')
+    expect(sent).toHaveLength(1)
+  })
+})
+
 describe('counting and reason', () => {
   it('say why nothing is sent', async () => {
     expect(mod.start(opts)).toMatchObject({ counting: true, reason: null })

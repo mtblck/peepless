@@ -48,3 +48,22 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run verify
+
+  runtimes:
+    name: Smoke test on Deno and Bun
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno run --allow-read scripts/smoke-runtimes.mjs
+      - uses: oven-sh/setup-bun@v2
+      - run: bun scripts/smoke-runtimes.mjs

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: peepless
-  version: 0.3.0
+  version: 0.4.0
   summary: The HTTP side of peepless, privacy-first daily counts.
   description: |
     The beacon endpoint that `createHandler` from `peepless/server` serves, and that the
@@ -53,6 +53,7 @@ paths:
             origin: https://example.com
             events: [signed_up, exported]
             routes: [/, /blog/*, /app/*]
+            campaigns: [newsletter, launch]
       parameters:
         - name: Origin
           in: header
@@ -95,6 +96,18 @@ paths:
                 x-expect:
                   status: 204
                   counters: [pageview, 'page:other']
+              campaign:
+                summary: A visit from a link tagged ?ref=newsletter, a tag the project lists
+                value: { project: my-app, event: pageview, visit: true, ref: '', via: newsletter }
+                x-expect:
+                  status: 204
+                  counters: [pageview, visit, 'from:direct', 'country:xx', 'via:newsletter']
+              campaign-other:
+                summary: A tag the server doesn't list counts as other, and is never stored
+                value: { project: my-app, event: pageview, visit: true, ref: '', via: spring-sale }
+                x-expect:
+                  status: 204
+                  counters: [pageview, visit, 'from:direct', 'country:xx', 'via:other']
               human:
                 summary: The visit's first real input, or 10 seconds on screen
                 value: { project: my-app, event: human }
@@ -353,7 +366,7 @@ components:
       type: object
       description: |
         Everything the browser sends. Nothing here identifies a person: no id, cookie, URL,
-        path or time. The client sends `visit` and `ref` only on the first page of a visit,
+        path or time. The client sends `visit`, `ref` and `via` only on the first page of a visit,
         and `route` only when it was given `routes`.
       required: [project, event]
       properties:
@@ -385,6 +398,15 @@ components:
             On a page view, the page-type pattern the path matched (`/blog/*`, `/posts/[id]`),
             or `/_other` for none. Never the path itself. One the server doesn't list counts as `page:other`.
           examples: [/blog/*, /_other]
+        via:
+          type: string
+          maxLength: 40
+          description: |
+            On a visit that arrived with `?ref=` (or `?utm_source=`), when the client was given
+            `campaigns`: the tag if it is listed there, else `other`. The raw value never leaves the
+            browser. The server counts `via:<tag>` for a tag the project lists and `via:other` for
+            anything else, and only for projects with `campaigns`.
+          examples: [newsletter, other]
       additionalProperties: true
     Stats:
       description: A `Summary` (what `summarize` returns), with the project and range it covers.
@@ -407,7 +429,7 @@ components:
         visits: { type: integer, minimum: 0 }
         humans: { type: integer, minimum: 0, description: 'Engaged visits: a real input, or 10 seconds on screen.' }
         sources: { $ref: '#/components/schemas/Counts', description: '`from:*`, by source key.' }
-        campaigns: { $ref: '#/components/schemas/Counts', description: '`via:*`, by campaign tag. Empty until campaign tags arrive.' }
+        campaigns: { $ref: '#/components/schemas/Counts', description: '`via:*`, by campaign tag. Empty for a project without `campaigns`.' }
         countries: { $ref: '#/components/schemas/Counts', description: '`country:*`, by lowercase country code; `xx` is unknown.' }
         pages: { $ref: '#/components/schemas/Counts', description: '`page:*`, by route pattern, or `other`.' }
         events: { $ref: '#/components/schemas/Counts', description: "The project's own events." }

@@ -24,6 +24,7 @@ time zone can't be turned into another later, and nothing finer than a day is ev
 | `from:<source>` | On a visit: where it came from | `ref` |
 | `country:<cc>` | On a visit: the visitor's country | the host's geo header, never the beacon |
 | `page:<pattern>` | On a page view, when the project lists `routes` | `route` |
+| `via:<tag>` | On a visit tagged `?ref=` or `?utm_source=`, when the project lists `campaigns` | `via` |
 | `human` | Once per visit: the first real tap, click, key or wheel, or 10 s on screen | `event: "human"` |
 | `<event>` | Each `track()` of an event the project lists | `event` |
 
@@ -65,18 +66,24 @@ It contains no `:`, so it never collides with a prefixed name.
 ```
 counter  = "pageview" | "visit" | "human"
          | "from:" source | "country:" cc | "page:" ( pattern | "other" )
-         | event
+         | "via:" ( tag | "other" ) | event
 source   = [a-z0-9-]+                      ; a key of `sources`, "direct" or "other"
 cc       = [a-z]{2}                        ; ISO 3166-1 alpha-2, or "xx"
 pattern  = "/" [A-Za-z0-9_\-./*\[\]]{0,99}
+tag      = [a-z0-9] [a-z0-9_-]{0,39}       ; a project's campaign, not "other"
 event    = [a-z] [a-z0-9_]{0,39}           ; not "pageview", "visit" or "human"
 ```
 
 A name is at most 105 characters (`page:` and a 100-character pattern), within the 120 that
 `peepless.counts.counter` in `starters/supabase/schema.sql` allows.
 
-Planned for 0.4: `via:<tag>` (campaign tags from `?ref=`), counted on a visit when the
-project lists the tag and `via:other` when it doesn't.
+### `via:<tag>`
+
+`<tag>` is one of the project's `campaigns` exactly as written (`via:newsletter`), or
+`via:other` for a tag the project doesn't list. The client sends the tag only when its own
+`campaigns` list has it, and `other` otherwise, so a referral code in `?ref=` never leaves the
+browser. A tag is lowercase letters, digits, `-` and `_`, at most 40 characters, and never
+`other`. Counted only on a visit, so the `via:*` totals are at most `visit`.
 
 ## What a name never holds
 

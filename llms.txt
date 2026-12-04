@@ -13,7 +13,10 @@ These are instructions for an AI coding assistant adding peepless to an app. Fol
 3. Endpoint. Choose ONE:
    - Next.js (App Router): create `app/api/peepless/route.ts` from https://unpkg.com/peepless/starters/nextjs/app/api/peepless/route.ts. Its env vars are SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY. They are server-only: never prefix them with NEXT_PUBLIC_ or VITE_, and never import this file into client code.
    - Vite/React SPA on Supabase (Lovable, Bolt, plain Vite): create `supabase/functions/peepless/index.ts` from https://unpkg.com/peepless/starters/supabase/functions/peepless/index.ts and deploy it with JWT verification OFF (`supabase functions deploy peepless --no-verify-jwt`, or `verify_jwt = false` under `[functions.peepless]` in supabase/config.toml). The client's endpoint is then `https://<project-ref>.supabase.co/functions/v1/peepless`.
-   - Any other server with web-standard Request/Response (Remix, SvelteKit, Astro, Hono, Workers): `export` a POST (and OPTIONS) route at `/api/peepless` that calls `createHandler({...})(request)`.
+   - SvelteKit: create `src/routes/api/peepless/+server.ts` from https://unpkg.com/peepless/starters/sveltekit/src/routes/api/peepless/+server.ts, with SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY as private env vars.
+   - Cloudflare Workers with static assets (no Supabase): use https://unpkg.com/peepless/starters/cloudflare/src/index.ts, wrangler.jsonc and migrations/0001_peepless.sql from the same folder. It counts into D1 with `d1Store`; skip step 2.
+   - Plain Postgres instead of Supabase (Neon, RDS): run https://unpkg.com/peepless/starters/postgres/0001_peepless.sql and use `postgresStore((text, params) => <run the SQL, resolve to rows>)` as the store in any starter.
+   - Any other server with web-standard Request/Response (Remix, Astro, Hono, Deno, Bun): `export` a POST (and OPTIONS) route at `/api/peepless` that calls `createHandler({...})(request)`.
 
    In that file, set `projects` to `{ '<slug>': { origin: '<https://production-origin>', events: [<event names>], routes: [<page patterns>] } }`. The slug is lowercase letters, digits and dashes. The origin is scheme and host only, with no path and no trailing slash. Event names are lowercase snake_case, and never `pageview`, `visit` or `human`.
 
@@ -28,13 +31,15 @@ These are instructions for an AI coding assistant adding peepless to an app. Fol
 
    If the site is served on more than one domain, `host` takes a list: `host: ['example.com', 'example.org']`.
 
+   Only if the user tags links (newsletters, launch posts) with `?ref=<tag>` or `?utm_source=<tag>`: list those tags, lowercase, as `campaigns: ['newsletter']` both here and in the server's project. Never put referral codes or user ids in the list.
+
    Route patterns are "/" for one exact path, "/blog/*" for everything under /blog, and "/posts/[id]" for one dynamic segment. Use the app's real page types. Leave routes out if unsure.
 
 5. Events: where an action finishes successfully (not when a button is clicked), add `import { track } from 'peepless'` and `track('<event>')`. Add every event name to `events` on the server, or it's refused. To count something once per item per page load, pass a key: `track('exported', fileId)`. The key never leaves the browser. In TypeScript, you can instead export what `start<'<event>' | '<event>'>({...})` returns and call `.track(...)` on it, so a misspelt event is a type error.
 
 6. CSP: if the app sets a Content-Security-Policy and uses the Edge Function, add its URL to `connect-src`. The no-bundler script, `public/peepless.js`, needs no CSP change.
 
-7. Privacy page: if the app has one, add the text below. If it has a setting for analytics, wire it to `optOut()` / `optIn()` / `isOptedOut()` from `peepless`; don't gate `start` on it. Add: "We count visits with peepless, which keeps daily totals only: how many pages were viewed, which sites and countries visits came from, and how many times features were used. No cookies, identifiers, IP addresses or browsing history are stored."
+7. Privacy page: if the app has one, add the text below. If it has a setting for analytics, wire it to `optOut()` / `optIn()` / `isOptedOut()` from `peepless`; don't gate `start` on it. Add: "We count visits with peepless, which keeps daily totals only: how many pages were viewed, which sites, tagged links and countries visits came from, and how many times features were used. No cookies, identifiers, IP addresses or browsing history are stored, and nothing is shared with anyone else."
 
 ## Showing the numbers (only if the user asks for a stats page)
 

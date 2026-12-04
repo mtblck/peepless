@@ -36,9 +36,10 @@ export function set(s: Storage | null, k: string, v: string | null): void {
  * - `not-live`: the page isn't on one of the `host`s (localhost, a preview deployment)
  * - `no-beacon`: the browser has no `navigator.sendBeacon`
  * - `opted-out`: this device opted out, with `optOut()` or `?peepless-ignore`
+ * - `gpc`: `respectGPC: true` and the browser sends Global Privacy Control
  * - `debug`: `debug: true`, so each beacon is logged to the console instead
  */
-export type Reason = 'no-browser' | 'automated' | 'not-live' | 'no-beacon' | 'opted-out' | 'debug'
+export type Reason = 'no-browser' | 'automated' | 'not-live' | 'no-beacon' | 'opted-out' | 'gpc' | 'debug'
 
 /** True when this device asked not to be counted. Kept in this site's local storage, never sent. */
 export const isOptedOut = (): boolean => get(storage('localStorage'), IGNORE_KEY) === '1'
@@ -66,9 +67,10 @@ export function readIgnoreParam(param: string): void {
  * page is open, so it is checked on every send. `debug` skips the checks that only matter
  * for really sending (the live host, sendBeacon), so it shows its log on localhost.
  */
-export function blocked(hosts: readonly string[], debug?: boolean): Reason | null {
+export function blocked(hosts: readonly string[], debug?: boolean, respectGPC?: boolean): Reason | null {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return 'no-browser'
   if (navigator.webdriver) return 'automated'
+  if (respectGPC && (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true) return 'gpc'
   if (debug) return null
   const h = location.hostname
   if (!hosts.some((x) => h === x || h === `www.${x}`)) return 'not-live'

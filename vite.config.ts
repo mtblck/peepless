@@ -8,6 +8,6 @@ export default defineConfig({
     emptyOutDir: true,
     target: 'es2020',
     minify: false,
-    lib: { entry: { index: 'src/index.ts', server: 'src/server.ts' }, formats: ['es'], fileName: (_f, name) => `${name}.js` },
+    lib: { entry: { index: 'src/index.ts', server: 'src/server.ts', testing: 'src/testing.ts' }, formats: ['es'], fileName: (_f, name) => `${name}.js` },
   },
 })

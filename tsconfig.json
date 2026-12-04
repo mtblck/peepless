@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["src/index.ts", "src/server.ts"]
+  "include": ["src/index.ts", "src/server.ts", "src/testing.ts"]
 }

@@ -57,8 +57,29 @@ Pick the one that fits your app:
   to `supabase/functions/peepless/index.ts`. Deploy it with
   `supabase functions deploy peepless --no-verify-jwt`. Supabase provides its
   URL and key automatically.
+- **SvelteKit:** copy
+  [`starters/sveltekit/src/routes/api/peepless/+server.ts`](starters/sveltekit/src/routes/api/peepless/+server.ts)
+  to the same path in your app, with the same two private env vars.
+- **Cloudflare Workers** (a site served from Workers static assets), counting
+  into D1 instead of Supabase: copy [`starters/cloudflare/`](starters/cloudflare/)
+  and follow the steps at the top of its `src/index.ts`. It skips step 1:
+  its migration makes the table.
+- **Anything else with web-standard Request/Response** (Remix, Astro, Hono,
+  Deno, Bun): call `createHandler({...})(request)` from a POST route at
+  `/api/peepless`. CI runs the handler on Node, Deno, Bun and Cloudflare's workerd.
 
-In either file, list your site's origin and the events it may count:
+**Not on Supabase?** Any Postgres works (Neon, RDS, your own): run
+[`starters/postgres/0001_peepless.sql`](starters/postgres/0001_peepless.sql)
+and use `postgresStore` with whatever runs SQL in your app:
+
+```ts
+import { postgresStore } from 'peepless/server'
+store: postgresStore((text, params) => pool.query(text, params).then((r) => r.rows)), // pg
+// postgres.js: postgresStore((text, params) => sql.unsafe(text, params))
+// Neon:        postgresStore((text, params) => neon(process.env.DATABASE_URL!).query(text, params))
+```
+
+In whichever file you use, list your site's origin and the events it may count:
 
 ```ts
 projects: {
@@ -79,6 +100,7 @@ start({
   project: 'my-app',
   host: 'example.com', // counts only here: not on localhost or preview URLs. A list works too.
   routes: ['/', '/blog/*', '/app/*'], // optional: page types, never the real path
+  // campaigns: ['newsletter', 'launch'], // optional: ?ref= tags to count; list them in the server's project too
   // endpoint: 'https://<ref>.supabase.co/functions/v1/peepless', // with the Edge Function
 })
 
@@ -119,7 +141,9 @@ p.reason // 'not-live', 'automated', 'opted-out', 'no-beacon', 'no-browser' or '
 
 Then call `window.peepless.track('exported')`. Use `data-endpoint` if the
 endpoint isn't at `/api/peepless`, list several hosts in `data-host`
-separated by spaces, and add `data-debug` to log instead of sending.
+separated by spaces, `data-campaigns="newsletter launch"` for campaign tags,
+`data-respect-gpc` to honour Global Privacy Control, and `data-debug` to log
+instead of sending.
 
 ## What gets counted
 
@@ -132,11 +156,13 @@ Each count is a +1 on today's (UTC) total for one name:
 | `from:<source>` | On a visit: `search`, `ai`, `reddit`, `x`, `linkedin`, `github`, `hn`, `producthunt`, `bluesky`, `facebook`, `youtube`, `direct` or `other` |
 | `country:<cc>` | On a visit: the visitor's country (`country:us`), when your host provides it; otherwise `country:xx` |
 | `page:<pattern>` | The page-type pattern the path matched (`page:/blog/*`), or `page:other` |
+| `via:<tag>` | On a visit from a link tagged `?ref=newsletter` (or `?utm_source=`): the tag, when you list it in `campaigns`; otherwise `via:other` |
 | `human` | Once per visit, on the first real tap, click, key press or wheel, or after 10 s on screen |
 | your events | Each `track()` of an event you listed |
 
 The browser sends the project name, the event, and on a visit the referrer's
-hostname and the route pattern. The server turns these into the counters
+hostname, the route pattern and, if you list `campaigns`, the campaign tag (a
+tag you didn't list is sent as `other`, so a referral code never leaves the browser). The server turns these into the counters
 above, then forgets them. [`openapi.yaml`](openapi.yaml) describes exactly what
 is sent, and [`docs/counters.md`](docs/counters.md) the names that are stored.
 
@@ -231,6 +257,20 @@ User-Agent. That check is the only thing the User-Agent is used for. An
 address is used only to rate-limit (by default 60 beacons a minute from one
 address for one project) and is held in memory for that minute.
 
+That limit lives in each server instance's memory, so on serverless hosts it
+is per instance, not global: it blunts a script hammering one instance, not a
+determined flood. The address comes from the first `X-Forwarded-For` entry by
+default, which your host should set; where a client could set it, pass
+`address` (below) to name the header your host controls.
+
+### Global Privacy Control
+
+Peepless counts browsers that send [Global Privacy Control](https://globalprivacycontrol.org/)
+by default. GPC asks a site not to sell or share a person's data; peepless keeps
+nothing about a person and shares nothing, so there is nothing for it to opt out
+of, and honouring it would undercount. If you'd rather honour it anyway, pass
+`respectGPC: true` to `start` (or `data-respect-gpc` on the script tag).
+
 ## Server API
 
 ```ts
@@ -241,6 +281,8 @@ const handler = createHandler({
   store: supabaseStore({ url, key }), // or memoryStore(), or your own { add(project, counters, day), read? }
   perMinute: 60,
   // country: (req) => req.headers.get('x-my-country'),
+  // address: (req) => req.headers.get('cf-connecting-ip'), // the header your host sets
+  // isBot: (ua) => isBot(ua) || /my-uptime-check/i.test(ua ?? ''), // add to the built-in list
 })
 // handler(request: Request): Promise<Response>
 ```
@@ -251,16 +293,20 @@ so a typo fails at deploy time instead of silently counting nothing.
 
 Reading: `readCounts(store, { project, since, until })` returns `{ day, counter, count }`
 rows, `summarize(rows, range?)` turns them into a `Summary`, and
-`createStatsHandler({ store, token })` serves that over HTTP. A store you
-write yourself needs `read(project, since, until)` for these.
+`createStatsHandler({ store, token })` serves that over HTTP.
+
+Stores: `supabaseStore`, `postgresStore`, `d1Store` (Cloudflare D1) and
+`memoryStore` (tests). To write your own, see
+[`docs/stores.md`](docs/stores.md): `peepless/testing` checks it keeps the same
+rules as the built-in ones.
 
 ## Your privacy page
 
 Something like this is accurate:
 
 > We count visits with peepless, which keeps daily totals only: how many pages
-> were viewed, which sites and countries visits came from, and how many times
-> features were used. No cookies, identifiers, IP addresses or browsing history
+> were viewed, which sites, tagged links and countries visits came from, and how
+> many times features were used. No cookies, identifiers, IP addresses or browsing history
 > are stored, and nothing is shared with anyone else.
 
 ## License

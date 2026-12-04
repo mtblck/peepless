@@ -49,6 +49,7 @@ export interface CounterContext {
   hosts: readonly string[]
   events?: readonly string[]
   routes?: readonly string[]
+  campaigns?: readonly string[]
   sources: readonly Source[]
   /** The visitor's country code, read only on a visit. */
   country: () => string | null | undefined
@@ -58,7 +59,11 @@ export interface CounterContext {
 export function countersOf(b: Record<string, unknown>, c: CounterContext): string[] | null {
   if (b.event === 'pageview') {
     const out = ['pageview']
-    if (b.visit === true) out.push('visit', `from:${sourceOf(b.ref, c.hosts, c.sources)}`, `country:${c.country() ?? 'xx'}`)
+    if (b.visit === true) {
+      out.push('visit', `from:${sourceOf(b.ref, c.hosts, c.sources)}`, `country:${c.country() ?? 'xx'}`)
+      // Only a listed tag becomes a name; anything else is "other", so no free text is ever stored.
+      if (c.campaigns?.length && typeof b.via === 'string') out.push(`via:${c.campaigns.includes(b.via) ? b.via : 'other'}`)
+    }
     if (c.routes?.length && typeof b.route === 'string') out.push(`page:${c.routes.includes(b.route) ? b.route : 'other'}`)
     return out
   }
