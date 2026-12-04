@@ -11,6 +11,8 @@ package's API changes.
   endpoint on `readCounts` and `summarize` that folds countries with fewer than 10 visits into "others".
 - `homepage` in `package.json` points at the site.
 - The CHANGELOG, README, `llms.txt` and `SECURITY.md` open on the site as appendices.
+- Fixed: the client keeps its engaged-visit state per project, so two apps on one origin
+  (`example.com/` and `example.com/tools/x/`) no longer share it and miss each other's `human`.
 
 ## 0.4.0
 

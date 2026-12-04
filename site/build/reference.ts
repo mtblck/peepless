@@ -1,7 +1,7 @@
 // The reference folio, generated: the HTTP half from openapi.yaml and the functions from the
 // package's own source (each export in scripts/exports.txt, with its doc comment and its
 // declaration). Neither half is written by hand, so neither can drift from the code.
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { Marked } from 'marked'
 import { parse } from 'yaml'
@@ -70,15 +70,21 @@ export function httpReference(repo: string, firstRef: number): string {
   let n = firstRef
   const out: string[] = []
   for (const [path, item] of Object.entries<Obj>(spec.paths)) {
-    for (const method of ['get', 'post', 'options'] as const) {
+    for (const method of ['get', 'put', 'post', 'patch', 'delete', 'head', 'options'] as const) {
       const op = item[method]
       if (!op) continue
       const body = op.requestBody?.content?.['text/plain'] ?? op.requestBody?.content?.['application/json']
       const parts = [
-        `<div class="sig"><h3 id="${op.operationId}">${method.toUpperCase()} ${esc(path)}</h3><span class="muted">${esc(op.summary)}</span></div>`,
+        `<div class="sig"><h3 id="${op.operationId ?? `${method}-${path.replace(/[^a-z0-9]+/gi, '-')}`}">${method.toUpperCase()} ${esc(path)}</h3><span class="muted">${esc(op.summary)}</span></div>`,
         block(op.description),
         method === 'options' ? '' : block(item.description),
-        op.security ? `<p>Send <code>Authorization: Bearer &lt;token&gt;</code>. ${inline(spec.components.securitySchemes.statsToken.description)}</p>` : '',
+        ...((op.security ?? []) as Obj[]).flatMap((req) =>
+          Object.keys(req).map((k) => {
+            const sch = spec.components?.securitySchemes?.[k] ?? {}
+            const how = sch.scheme === 'bearer' ? 'Send <code>Authorization: Bearer &lt;token&gt;</code>.' : `Needs <code>${esc(k)}</code>.`
+            return `<p>${how} ${inline(sch.description ?? '')}</p>`
+          }),
+        ),
         params(op),
         body ? `<h3>Body</h3>${block(deref(spec, body.schema)!.description)}${fields(spec, body.schema)}` : '',
         responses(op),
@@ -86,7 +92,12 @@ export function httpReference(repo: string, firstRef: number): string {
         op['x-examples'] ? statsExamples(op['x-examples']) : '',
       ]
       const ok = op.responses?.['200']?.content?.['application/json']
-      if (ok?.example) parts.push(`<h3>A 200, exactly</h3><pre>${esc(JSON.stringify(ok.example, null, 2))}</pre>${fields(spec, deref(spec, ok.schema)!.allOf[1])}`)
+      if (ok?.example) {
+        // The schema's own fields: a plain object, or the last part of an allOf (Stats = range + Summary).
+        const schema = deref(spec, ok.schema) ?? {}
+        const body = schema.allOf ? schema.allOf[schema.allOf.length - 1] : schema
+        parts.push(`<h3>A 200, exactly</h3><pre>${esc(JSON.stringify(ok.example, null, 2))}</pre>${deref(spec, body)?.properties ? fields(spec, body) : ''}`)
+      }
       out.push(`<div class="entry"><div class="ref">4.${n++}</div><div class="body">${parts.filter(Boolean).join('\n')}</div></div>`)
     }
   }
@@ -96,11 +107,16 @@ export function httpReference(repo: string, firstRef: number): string {
 // ---- Functions, from the source ----------------------------------------------------------
 
 const ENTRIES: Record<string, string> = { peepless: 'src/index.ts', 'peepless/server': 'src/server.ts', 'peepless/testing': 'src/testing.ts' }
-const SEARCH = ['src/index.ts', 'src/server.ts', 'src/testing.ts', 'src/internal/counters.ts', 'src/internal/guards.ts', 'src/internal/d1.ts', 'src/internal/postgres.ts']
+/** Every source file but tests: where an exported name may be declared. */
+function sources(repo: string, dir = 'src'): string[] {
+  return readdirSync(resolve(repo, dir), { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? sources(repo, `${dir}/${e.name}`) : /\.ts$/.test(e.name) && !/\.(test|d)\.ts$/.test(e.name) ? [`${dir}/${e.name}`] : [],
+  )
+}
 
 interface Decl {
   name: string
-  kind: 'function' | 'interface' | 'type' | 'const'
+  kind: 'function' | 'interface' | 'type' | 'const' | 'class' | 'enum'
   doc: string
   code: string
 }
@@ -119,42 +135,88 @@ function docAbove(lines: string[], i: number): string {
   return text.replace(/(?:^ {2}.*(?:\n|$))+/gm, (code) => `\n\`\`\`ts\n${code.replace(/^ {2}/gm, '').trimEnd()}\n\`\`\`\n`)
 }
 
-/** Open minus closed brackets, ignoring quoted text and the > of =>. */
-function depth(s: string): number {
+/**
+ * Walks `text` from the start with bracket depth (quotes and comments skipped, the > of => not
+ * counted) and
+ * returns the index where `stop` first says so, or the text's length.
+ */
+function scan(text: string, stop: (c: string, i: number, depth: number) => boolean): number {
   let d = 0
-  for (const c of s.replace(/'[^']*'|"[^"]*"/g, '').replace(/=>/g, '')) {
+  let quote = ''
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (quote) {
+      if (c === '\\') i++
+      else if (c === quote) quote = ''
+      continue
+    }
+    // Comments are skipped whole: an apostrophe in one isn't a quote.
+    if (c === '/' && text[i + 1] === '/') {
+      i = text.indexOf('\n', i) < 0 ? text.length : text.indexOf('\n', i) - 1
+      continue
+    }
+    if (c === '/' && text[i + 1] === '*') {
+      i = text.indexOf('*/', i + 2) < 0 ? text.length : text.indexOf('*/', i + 2) + 1
+      continue
+    }
+    if (c === "'" || c === '"' || c === '`') {
+      quote = c
+      continue
+    }
+    if (stop(c, i, d)) return i
     if ('{([<'.includes(c)) d++
-    else if (')}]>'.includes(c)) d--
+    else if (')}]'.includes(c) || (c === '>' && text[i - 1] !== '=')) d--
   }
-  return d
+  return text.length
 }
 
+const DECL = '(?:declare )?(?:async )?(?:abstract )?(function|interface|type|const|let|class|enum)'
+
 function find(repo: string, name: string): Decl {
-  for (const file of SEARCH) {
+  for (const file of sources(repo)) {
     const lines = readFileSync(resolve(repo, file), 'utf8').split('\n')
-    const i = lines.findIndex((l) => new RegExp(`^export (async )?(function|interface|type|const) ${name}\\b`).test(l))
+    const i = lines.findIndex((l) => new RegExp(`^export ${DECL} ${name}\\b`).test(l))
     if (i < 0) continue
-    const kind = lines[i].match(/^export (?:async )?(function|interface|type|const)/)![1] as Decl['kind']
+    const raw = lines[i].match(new RegExp(`^export ${DECL}`))![1]
+    const kind = (raw === 'let' ? 'const' : raw) as Decl['kind']
     const doc = docAbove(lines, i)
-    let code: string
-    if (kind === 'interface') {
-      const j = lines.findIndex((l, k) => k > i && l === '}')
-      code = lines[i].endsWith('}') ? lines[i] : lines.slice(i, j + 1).join('\n')
+    const text = lines.slice(i).join('\n')
+    let end: number
+    if (kind === 'interface' || kind === 'class' || kind === 'enum') {
+      // Through the brace that closes the body.
+      const open = scan(text, (c, _i, d) => c === '{' && d === 0)
+      end = scan(text, (c, j, d) => j > open && c === '}' && d === 1) + 1
     } else if (kind === 'function') {
-      // The signature: up to the line whose `{` opens the body, with brackets balanced.
-      let j = i
-      let text = lines[i]
-      while (!(text.trimEnd().endsWith('{') && depth(text.trimEnd().slice(0, -1)) === 0)) text += '\n' + lines[++j]
-      code = text.trimEnd().slice(0, -1).trimEnd()
-    } else if (kind === 'const') {
-      const m = lines[i].match(/^(export const \w+)(: [^=]+)?\s*=\s*(\([^)]*\)(?::\s*[^=]+)?)\s*=>/)
-      code = m ? `${m[1]}${m[2] ?? ''}: ${m[3].replace(/\):\s*/, ') => ')}` : lines[i].replace(/\s*=.*$/, '')
+      // The signature: up to the body's brace (after the parameters), or a ; for a declaration.
+      let params = false
+      // The body's brace ends its line, or follows the ) or a plain return type; a { inside a
+      // return type (`Store & { totals: ... }`) does neither.
+      end = scan(text, (c, j, d) => {
+        if (c === '(' && d === 0) params = true
+        if (d !== 0) return false
+        if (c === ';') return true
+        if (!params || c !== '{') return false
+        const before = text.slice(0, j)
+        return /^[ \t]*\n/.test(text.slice(j + 1)) || /\)\s*$/.test(before) || /\)\s*:\s*[\w.$]+(<[^{}]*>)?(\[\])?\s*$/.test(before)
+      })
+    } else if (kind === 'type') {
+      // Up to a ; or a line break at depth 0 that doesn't continue the type.
+      end = scan(text, (c, j, d) => d === 0 && (c === ';' || (c === '\n' && !/[=|&]\s*$/.test(text.slice(0, j)) && !/^\s*[|&]/.test(text.slice(j + 1)))))
     } else {
-      code = lines[i]
+      // A const: an arrow function's signature, else its name and type.
+      const eq = scan(text, (c, j, d) => d === 0 && c === '=' && text[j + 1] !== '>')
+      const rest = text.slice(eq + 1)
+      const arrow = scan(rest, (c, j, d) => d === 0 && c === '=' && rest[j + 1] === '>')
+      const head = text.slice(0, eq).trimEnd()
+      const fn = /^\s*(async\s+)?(<[^>]*>\s*)?\(/.test(rest) && arrow < rest.length
+      end = -1
+      const code = fn ? `${head}: ${rest.slice(0, arrow).trim().replace(/^async\s+/, '').replace(/\)\s*:\s*/, ') => ')}` : head
+      return { name, kind, doc, code: code.replace(/^export (declare )?(async )?/, (_m, _d, a) => a ?? '') }
     }
-    return { name, kind, doc, code: code.replace(/^export (async )?/, (_m, a) => a ?? '') }
+    const code = text.slice(0, end).trimEnd().replace(/\s*\{$/, '')
+    return { name, kind, doc, code: code.replace(/^export (declare )?(async )?/, (_m, _d, a) => a ?? '') }
   }
-  throw new Error(`reference: no declaration of ${name} in ${SEARCH.join(', ')}`)
+  throw new Error(`reference: no declaration of ${name} under src/ (export function, interface, type, const, let, class or enum)`)
 }
 
 /** Dims // comments and doc comments in a code block. */
@@ -172,12 +234,12 @@ export function functionReference(repo: string, firstRef: number): string {
       const names = exports.filter(([e, , t]) => e === entry && t !== '(file)').map(([, name]) => name)
       const decls = names.map((name) => find(repo, name))
       // Functions first, in the order you'd meet them; then the types they take.
-      const order = (d: Decl) => (d.kind === 'function' || d.kind === 'const' ? 0 : 1)
+      const order = (d: Decl) => (d.kind === 'function' || d.kind === 'const' ? 0 : d.kind === 'class' ? 1 : 2)
       const items = decls
         .sort((a, b) => order(a) - order(b))
         .map((d) => {
           const title = d.kind === 'function' || (d.kind === 'const' && d.code.includes('=>')) ? `${d.name}()` : d.name
-          const sig = `<div class="sig"><h3 id="${entry.replace('/', '-')}-${d.name}">${esc(title)}</h3><span class="muted">${d.kind === 'interface' || d.kind === 'type' ? 'type' : d.kind === 'const' && !d.code.includes('=>') ? 'value' : 'function'}</span></div>`
+          const sig = `<div class="sig"><h3 id="${entry.replace('/', '-')}-${d.name}">${esc(title)}</h3><span class="muted">${d.kind === 'interface' || d.kind === 'type' ? 'type' : d.kind === 'class' || d.kind === 'enum' ? d.kind : d.kind === 'const' && !d.code.includes('=>') ? 'value' : 'function'}</span></div>`
           return `${sig}<pre>${dim(d.code)}</pre>${block(d.doc.replace(/\n(?=\s)/g, '\n'))}`
         })
         .join('\n')

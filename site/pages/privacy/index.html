@@ -34,12 +34,16 @@
   <div class="two">
    <div>
     <h2>Global Privacy Control</h2>
-    <p>Not honoured by default, on purpose. Peepless stores nothing about a person, so there's nothing for GPC to forbid, and honouring it would only undercount. If you'd rather, <code>respectGPC: true</code> sends nothing when GPC is on. <span class="tag soon">coming in 0.4</span></p>
+    <p>Not honoured by default, on purpose. Peepless stores nothing about a person, so there's nothing for GPC to forbid, and honouring it would only undercount. If you'd rather, <code>respectGPC: true</code> sends nothing when GPC is on.</p>
    </div>
    <div>
     <h2>Opting out a device</h2>
-    <p>Visit any page with <code>?peepless-ignore</code> once; <code>?peepless-ignore=off</code> undoes it. The choice lives in that site's local storage and is never sent. <code>optOut()</code> and <code>optIn()</code> will do the same from code <span class="tag soon">coming in 0.2</span>.</p>
+    <p>Visit any page with <code>?peepless-ignore</code> once; <code>?peepless-ignore=off</code> undoes it. The choice lives in that site's local storage and is never sent. <code>optOut()</code> and <code>optIn()</code> do the same from code.</p>
    </div>
   </div>
+ </div></div>
+ <div class="entry"><div class="ref">6.4</div><div class="body">
+  <h2>This site counts you, the same way</h2>
+  <p>This site counts itself with peepless: daily totals of pages viewed, visits, where visits came from, countries, and four buttons (copying the install line, the AI prompt and the privacy paragraph, and sending a demo beacon). Nothing about you is stored. The totals are public on <a href="/tools/peepless/stats/">the stats folio</a>, whole days only. Add <code>?peepless-ignore</code> to any page here to stop counting this device.</p>
  </div></div>
 </section>

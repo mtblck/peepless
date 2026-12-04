@@ -1,4 +1,4 @@
-// The stats folio: the site's own last 30 UTC days from its public stats endpoint (api/stats.ts,
+// The stats folio: the site's own last 30 finished UTC days from its public stats endpoint (api/stats.ts,
 // readCounts and summarize). Until that endpoint answers, seeded sample data in the same shape.
 import { COUNTED } from './counted'
 import { $, esc, fmt } from './lib'
@@ -90,7 +90,7 @@ $('#since').textContent = S.since
 $('#until').textContent = S.until
 if (real) {
   $('#mode').textContent = 'Live'
-  $('#modeNote').textContent = `The real numbers for ${label(S.since)} to ${label(S.until, true)} (UTC), at most 10 minutes old. Countries with fewer than 10 visits are folded into others.`
+  $('#modeNote').textContent = `The real numbers for ${label(S.since)} to ${label(S.until, true)} (UTC), whole days only: today appears tomorrow. Countries with fewer than 10 visits are folded into others.`
 }
 
 $('#kpis').innerHTML = [

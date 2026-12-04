@@ -20,7 +20,7 @@
  </div></div>
  <div class="entry"><div class="ref">7.3</div><div class="body">
   <h2>How this folio is made</h2>
-  <p>The site's own endpoint, <code>api/stats.ts</code>, included here as it is deployed. It answers without a token because it only ever reads this one project, and it folds any country with fewer than 10 visits in the 30 days into "others", so a small number can't point at one person. Your own stats endpoint should use <code>createStatsHandler</code> and a token unless you mean it to be public.</p>
+  <p>The site's own endpoint, <code>api/stats.ts</code>, included here as it is deployed. It answers without a token because it only ever reads this one project. It leaves out today until the day is over, so the numbers move once a day and never say when a visit happened, and it folds any country with fewer than 10 visits in the 30 days into "others". Your own stats endpoint should use <code>createStatsHandler</code> and a token unless you mean it to be public.</p>
 <pre><!--include src="site/api/stats.ts"--></pre>
   <p class="muted">The range runs <span id="since">30 days ago</span> to <span id="until">today</span>, in UTC.</p>
  </div></div>
