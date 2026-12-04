@@ -1,0 +1,53 @@
+<!--page {"id": "demo", "description": "Send a beacon and watch peepless's real handler turn it into daily counters, then forget it."}-->
+<section class="wrap sheet" aria-labelledby="h-demo">
+ <div class="entry"><div class="ref">3.0</div><div class="body">
+  <h1 id="h-demo">Send a beacon, watch it become counters</h1>
+  <p class="lead">Set up a page view the way a real visitor's browser would, then send it. You'll see the exact request on the wire, what the handler answers, and the lines it adds to the day. It runs peepless's real handler, built into this page from the same source as the package. Nothing leaves your browser.</p>
+ </div></div>
+ <div class="entry"><div class="ref">3.1</div><div class="body">
+  <div class="demo">
+   <form class="panel" id="demoForm">
+    <h3>The visitor</h3>
+    <div class="field"><label for="dEnv">Where the page runs</label><select id="dEnv">
+     <option value="live">mattblack.space (the live host)</option><option value="local">localhost:5173</option><option value="auto">Playwright (navigator.webdriver)</option><option value="opted">A device opted out with ?peepless-ignore</option></select></div>
+    <div class="field"><label for="dEvent">Event</label><select id="dEvent">
+     <option value="pageview">pageview</option><option value="human">human (first tap, key or 10 s)</option><option value="copied_install">copied_install (listed)</option><option value="clicked_logo">clicked_logo (not listed)</option></select></div>
+    <label class="chk"><input type="checkbox" id="dVisit" checked> First page of a visit</label>
+    <div class="field"><label for="dRef">Came from</label><select id="dRef">
+     <option value="news.ycombinator.com">news.ycombinator.com</option><option value="www.google.com">www.google.com</option><option value="chatgpt.com">chatgpt.com</option><option value="github.com">github.com</option><option value="bsky.app">bsky.app</option><option value="blog.example.org">blog.example.org</option><option value="">No referrer</option></select></div>
+    <div class="field"><label for="dRoute">Page pattern matched</label><select id="dRoute">
+     <option>/</option><option selected>/setup/</option><option>/demo/</option><option>/reference/</option><option>/stats/</option><option value="/docs/*">/docs/* (any appendix)</option></select></div>
+    <div class="field"><label for="dCountry">Country header set by the host</label><select id="dCountry">
+     <option value="de">x-vercel-ip-country: DE</option><option value="us">x-vercel-ip-country: US</option><option value="jp">x-vercel-ip-country: JP</option><option value="br">x-vercel-ip-country: BR</option><option value="">No header</option></select></div>
+    <div class="field"><label for="dUa">User-Agent</label><select id="dUa">
+     <option value="Mozilla/5.0 (Macintosh; Intel Mac OS X 14.6) Firefox/133.0">Firefox on a Mac</option><option value="Mozilla/5.0 (iPhone; CPU iPhone OS 18_1) Safari/604.1">Safari on an iPhone</option><option value="Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)">Slack's link previewer</option></select></div>
+    <div class="field"><label for="dOrigin">Origin</label><select id="dOrigin">
+     <option value="https://mattblack.space">https://mattblack.space</option><option value="https://copycat.example">https://copycat.example</option></select></div>
+    <button class="btn" type="submit" style="width:100%;justify-content:center">Send the beacon</button>
+   </form>
+   <div class="panel" aria-live="polite">
+    <h3>On the wire</h3>
+    <pre class="wire" id="wire"></pre>
+    <div class="resp"><span class="st" id="rst">204</span><span id="rmsg"></span></div>
+    <h3 style="margin-top:16px">Becomes</h3>
+    <div class="chips" id="becomes"></div>
+    <h3 style="margin-top:16px">Forgotten when the response is sent</h3>
+    <div class="chips" id="forgot"></div>
+   </div>
+   <div class="panel dl">
+    <h3 id="demoDay">Demo day</h3>
+    <div class="scroll"><table class="ledger" id="demoLedger"><thead><tr><th>day</th><th>counter</th><th class="n">count</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+    <button class="btn-s" id="demoReset" style="margin-top:12px">Start a new day</button>
+   </div>
+  </div>
+ </div></div>
+ <div class="entry"><div class="ref">3.2</div><div class="body">
+  <h2>What to try</h2>
+  <div class="c4">
+   <p><b>Run it on localhost.</b> The client sends nothing off the live host, so your own development never lands in the book. Same for Playwright and opted-out devices.</p>
+   <p><b>Pick Slack's previewer.</b> The handler answers <span class="num">204</span> as if it counted, and writes nothing. A bot learns nothing from the reply.</p>
+   <p><b>Untick "first page".</b> A client-side navigation is a <code>pageview</code> and a <code>page:</code> line only. No source, no country.</p>
+   <p><b>Send an unlisted event.</b> <span class="num">400</span>: the server holds the list of names, so the browser can't invent a counter.</p>
+  </div>
+ </div></div>
+</section>

@@ -1,0 +1,134 @@
+<!--page {"id": "reference", "description": "The peepless HTTP API and functions: the beacon endpoint, start, track, createHandler and the stores."}-->
+<section class="wrap sheet" aria-labelledby="h-ref">
+ <div class="entry"><div class="ref">4.0</div><div class="body">
+  <h1 id="h-ref">Reference</h1>
+  <p class="lead">Two halves. The HTTP API is the contract for everything that crosses the network, and the functions are what you import. For now both are written by hand from the source. From 0.2 the HTTP half is rendered from <code>openapi.yaml</code> and the functions from the package's own TypeScript types.</p>
+  <p class="muted">Marked <span class="tag">0.1</span> ships today. Marked <span class="tag soon">coming in 0.x</span> is on the roadmap to 1.0 and not out yet.</p>
+ </div></div>
+
+ <div class="entry"><div class="ref">4.1</div><div class="body">
+  <div class="sig"><h3>POST /api/peepless</h3><span class="tag">0.1</span><span class="muted">The beacon endpoint</span></div>
+  <p>Content type <code>text/plain</code> (what <code>navigator.sendBeacon</code> sends with a string, so there's no preflight). A JSON object under 1,024 bytes. After 1.0, fields are only ever added and a server ignores fields it doesn't know.</p>
+  <div class="scroll"><table class="spec stack">
+   <thead><tr><th>Field</th><th>Type</th><th>Sent</th><th>Becomes</th></tr></thead>
+   <tbody>
+    <tr><td data-l="Field" class="code">project</td><td data-l="Type">string</td><td data-l="Sent">Always</td><td data-l="Becomes">Picks the project; must be configured on the server</td></tr>
+    <tr><td data-l="Field" class="code">event</td><td data-l="Type">string</td><td data-l="Sent">Always</td><td data-l="Becomes"><code>pageview</code>, <code>human</code> or a listed event name</td></tr>
+    <tr><td data-l="Field" class="code">visit</td><td data-l="Type">boolean</td><td data-l="Sent">First page of a visit</td><td data-l="Becomes"><code>visit</code>, <code>from:&lt;source&gt;</code>, <code>country:&lt;cc&gt;</code></td></tr>
+    <tr><td data-l="Field" class="code">ref</td><td data-l="Type">string</td><td data-l="Sent">On a visit</td><td data-l="Becomes">The referrer's hostname, turned into <code>from:&lt;source&gt;</code> and forgotten</td></tr>
+    <tr><td data-l="Field" class="code">route</td><td data-l="Type">string</td><td data-l="Sent">With <code>routes</code></td><td data-l="Becomes">The matched pattern, never the path: <code>page:&lt;pattern&gt;</code></td></tr>
+    <tr><td data-l="Field" class="code">via</td><td data-l="Type">string</td><td data-l="Sent">On a visit with <code>?ref=</code></td><td data-l="Becomes"><code>via:&lt;tag&gt;</code> if listed, else <code>via:other</code> <span class="tag soon">coming in 0.4</span></td></tr>
+   </tbody></table></div>
+<pre>POST /api/peepless HTTP/1.1
+Origin: https://example.com
+Content-Type: text/plain;charset=UTF-8
+
+{"project":"my-app","event":"pageview","visit":true,"ref":"news.ycombinator.com","route":"/blog/*"}</pre>
+  <h3>Responses</h3>
+  <div class="scroll"><table class="spec stack" id="resp">
+   <thead><tr><th>Status</th><th>When</th><th>Body</th></tr></thead>
+   <tbody>
+    <tr><td data-l="Status"><span class="st ok">204</span></td><td data-l="When">Counted. Also a bot that was dropped, or a beacon over the rate limit: the reply is the same, so a bot learns nothing.</td><td data-l="Body" class="muted">None</td></tr>
+    <tr><td data-l="Status"><span class="st no">400</span></td><td data-l="When">Not a JSON object; or an event the project doesn't list</td><td data-l="Body" class="code">{"error":"send {\"project\", \"event\"} as JSON"}<br>{"error":"no event by that name"}</td></tr>
+    <tr><td data-l="Status"><span class="st no">403</span></td><td data-l="When">The <code>Origin</code> isn't one of the project's origins</td><td data-l="Body" class="code">{"error":"wrong origin"}</td></tr>
+    <tr><td data-l="Status"><span class="st no">404</span></td><td data-l="When">No project by that name</td><td data-l="Body" class="code">{"error":"no such project"}</td></tr>
+    <tr><td data-l="Status"><span class="st no">405</span></td><td data-l="When">Any method but <code>POST</code> or <code>OPTIONS</code>; sends <code>Allow: POST, OPTIONS</code></td><td data-l="Body" class="muted">None</td></tr>
+    <tr><td data-l="Status"><span class="st no">413</span></td><td data-l="When">Body over 1,024 bytes, refused before it's read</td><td data-l="Body" class="code">{"error":"too large"}</td></tr>
+    <tr><td data-l="Status"><span class="st muted">429</span></td><td data-l="When">Never sent. Over the limit (60 a minute per address per project, by default) answers 204 and counts nothing.</td><td data-l="Body" class="muted">n/a</td></tr>
+    <tr><td data-l="Status"><span class="st no">500</span></td><td data-l="When">The store failed to write; the error is logged</td><td data-l="Body" class="code">{"error":"could not count"}</td></tr>
+   </tbody></table></div>
+  <p class="muted"><code>OPTIONS</code> answers 204 with CORS headers, for fetch-based clients. <code>sendBeacon</code> never preflights.</p>
+ </div></div>
+
+ <div class="entry"><div class="ref">4.2</div><div class="body">
+  <div class="sig"><h3>GET /api/peepless/stats</h3><span class="tag soon">coming in 0.3</span><span class="muted">The stats endpoint</span></div>
+  <p>The read side over HTTP, from <code>createStatsHandler</code>. A second endpoint with its own secret, never the public beacon one, so a stats page or a dashboard reads numbers without holding database credentials.</p>
+  <div class="scroll"><table class="spec stack">
+   <thead><tr><th>Part</th><th>Value</th></tr></thead>
+   <tbody>
+    <tr><td data-l="Part">Header</td><td data-l="Value" class="code">Authorization: Bearer &lt;token&gt;</td></tr>
+    <tr><td data-l="Part">Query</td><td data-l="Value"><code>project</code>, <code>since</code>, <code>until</code> (UTC days, <code>YYYY-MM-DD</code>)</td></tr>
+    <tr><td data-l="Part">200</td><td data-l="Value">A <code>Summary</code> as JSON</td></tr>
+    <tr><td data-l="Part">401</td><td data-l="Value">Missing or wrong token</td></tr>
+   </tbody></table></div>
+<pre>interface Summary {
+  pageviews: number; visits: number; humans: number
+  sources: Record&lt;string, number&gt;     <span class="c">// from:*</span>
+  campaigns: Record&lt;string, number&gt;   <span class="c">// via:*</span>
+  countries: Record&lt;string, number&gt;   <span class="c">// country:*</span>
+  pages: Record&lt;string, number&gt;       <span class="c">// page:*</span>
+  events: Record&lt;string, number&gt;
+  days: { day: string; pageviews: number; visits: number; humans: number }[]
+}</pre>
+ </div></div>
+
+ <div class="entry"><div class="ref">4.3</div><div class="body">
+  <h2>Functions: <code>peepless</code> (browser)</h2>
+  <div class="sig"><h3>start(options)</h3><span class="tag">0.1</span></div>
+<pre>start(options: PeeplessOptions): Peepless
+
+interface PeeplessOptions {
+  project: string
+  host: string | readonly string[]   <span class="c">// a list: coming in 0.2</span>
+  endpoint?: string                  <span class="c">// default '/api/peepless'</span>
+  routes?: readonly string[]         <span class="c">// '/', '/blog/*', '/posts/[id]'</span>
+  ignoreParam?: string               <span class="c">// default 'peepless-ignore'</span>
+  engagedAfterMs?: number            <span class="c">// default 10000</span>
+  debug?: boolean                    <span class="c">// coming in 0.2: log what would be sent, send nothing</span>
+  respectGPC?: boolean               <span class="c">// coming in 0.4, default false</span>
+}</pre>
+  <p>Counts a page view now (or once a prerendered page is shown) and on every client-side navigation. Sends nothing off the live host, under <code>navigator.webdriver</code>, or on an opted-out device. In 0.2 the returned object gains <code>counting</code> and <code>reason</code>, and <code>start&lt;E&gt;()</code> takes event names as a type parameter so <code>track('exportd')</code> fails to compile.</p>
+  <div class="sig"><h3>track(event, key?)</h3><span class="tag">0.1</span></div>
+<pre>track(event: string, key?: string): void</pre>
+  <p>Counts one named event. With a key, at most once per key per page load; the key never leaves the browser. From 0.2, a <code>track</code> before <code>start</code> is queued instead of dropped.</p>
+  <div class="sig"><h3>optOut() · optIn() · isOptedOut()</h3><span class="tag soon">coming in 0.2</span></div>
+<pre>optOut(): void
+optIn(): void
+isOptedOut(): boolean</pre>
+  <p>What <code>?peepless-ignore</code> does, from code, so a privacy page can offer a real toggle. <code>window.peepless</code> gains the same three.</p>
+ </div></div>
+
+ <div class="entry"><div class="ref">4.4</div><div class="body">
+  <h2>Functions: <code>peepless/server</code></h2>
+  <div class="sig"><h3>createHandler(options)</h3><span class="tag">0.1</span></div>
+<pre>createHandler(options: HandlerOptions): (req: Request) =&gt; Promise&lt;Response&gt;
+
+interface HandlerOptions {
+  projects: Record&lt;string, ProjectConfig&gt;
+  store: Store
+  perMinute?: number                            <span class="c">// default 60</span>
+  country?: (req: Request) =&gt; string | null | undefined
+  sources?: readonly Source[]                   <span class="c">// default SOURCES</span>
+  address?: (req: Request) =&gt; string | null     <span class="c">// coming in 0.4</span>
+  isBot?: (ua: string | null) =&gt; boolean        <span class="c">// coming in 0.4</span>
+}
+
+interface ProjectConfig {
+  origin: string | readonly string[]
+  events?: readonly string[]
+  routes?: readonly string[]
+  campaigns?: readonly string[]                 <span class="c">// coming in 0.4</span>
+}</pre>
+  <p>Web-standard Request in, Response out, with no Node-only APIs. A wrong setting throws here, at deploy time.</p>
+  <div class="sig"><h3>createStatsHandler(options)</h3><span class="tag soon">coming in 0.3</span></div>
+<pre>createStatsHandler(options: { store: ReadableStore; token: string }): (req: Request) =&gt; Promise&lt;Response&gt;</pre>
+  <div class="sig"><h3>readCounts(store, query)</h3><span class="tag soon">coming in 0.3</span></div>
+<pre>readCounts(store: ReadableStore, query: { project: string; since: string; until: string }): Promise&lt;CountRow[]&gt;
+
+interface CountRow { day: string; counter: string; count: number }</pre>
+  <div class="sig"><h3>summarize(rows)</h3><span class="tag soon">coming in 0.3</span></div>
+<pre>summarize(rows: readonly CountRow[]): Summary</pre>
+  <p>The one place that turns counter names back into a report, so nobody parses <code>from:</code> by hand.</p>
+  <h3>Stores</h3>
+  <div class="scroll"><table class="spec stack">
+   <thead><tr><th>Store</th><th>Status</th><th>Notes</th></tr></thead>
+   <tbody>
+    <tr><td data-l="Store" class="code">supabaseStore({ url, key })</td><td data-l="Status"><span class="tag">0.1</span></td><td data-l="Notes">Writes through <code>peepless_add</code>; reads through <code>peepless_counts</code> <span class="tag soon">coming in 0.3</span></td></tr>
+    <tr><td data-l="Store" class="code">memoryStore()</td><td data-l="Status"><span class="tag">0.1</span></td><td data-l="Notes">For tests and trying it out; gains <code>read</code> in 0.3</td></tr>
+    <tr><td data-l="Store" class="code">postgresStore(query)</td><td data-l="Status"><span class="tag soon">coming in 0.4</span></td><td data-l="Notes">Neon, plain Postgres, anything with a query function</td></tr>
+    <tr><td data-l="Store" class="code">your own</td><td data-l="Status"><span class="tag">0.1</span></td><td data-l="Notes"><code>{ add(project, counters, day) }</code>; checked by <code>peepless/testing</code> <span class="tag soon">coming in 0.4</span></td></tr>
+   </tbody></table></div>
+<pre>interface Store { add(project: string, counters: readonly string[], day: string): Promise&lt;void&gt; }
+interface ReadableStore extends Store { read(project: string, since: string, until: string): Promise&lt;CountRow[]&gt; }</pre>
+ </div></div>
+</section>
