@@ -172,7 +172,7 @@ p.reason // 'not-live', 'automated', 'opted-out', 'no-beacon', 'no-browser' or '
 Then call `window.peepless.track('exported')`. Use `data-endpoint` if the
 endpoint isn't at `/api/peepless`, list several hosts in `data-host`
 separated by spaces, `data-campaigns="newsletter launch"` for campaign tags,
-`data-respect-gpc` to honour Global Privacy Control, and `data-debug` to log
+`data-respect-gpc` to honor Global Privacy Control, and `data-debug` to log
 instead of sending.
 
 ## What gets counted
@@ -298,7 +298,7 @@ default, which your host should set; where a client could set it, pass
 Peepless counts browsers that send [Global Privacy Control](https://globalprivacycontrol.org/)
 by default. GPC asks a site not to sell or share a person's data; peepless keeps
 nothing about a person and shares nothing, so there is nothing for it to opt out
-of, and honouring it would undercount. If you'd rather honour it anyway, pass
+of, and honoring it would undercount. If you'd rather honor it anyway, pass
 `respectGPC: true` to `start` (or `data-respect-gpc` on the script tag).
 
 ## Server API

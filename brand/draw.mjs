@@ -20,9 +20,9 @@ export const C = { orange: '#C94A1A', ember: '#EE6A3C', cream: '#F6F1E7', ink: '
 
 const rad = (a) => (a * Math.PI) / 180
 // ── The mark, 256 grid ──
-// Ring: radius 116, band 18. Eye: the lid is an arc of radius 76 centred at
+// Ring: radius 116, band 18. Eye: the lid is an arc of radius 76 centered at
 // (128, 67), band 18, from 28° to 152° with round ends; five lashes 18 wide and
-// 22 long, 20° apart, radial from the lid's centre.
+// 22 long, 20° apart, radial from the lid's center.
 const W = 18
 export function eye({ w = W, r = 76, len = 22, spread = 80, cx = 128, cy = 67 } = {}) {
   const a0 = 28
@@ -55,7 +55,7 @@ const xh = t.xHeight
 const el = (d, fill) => `<path d="${d}" fill="${fill}" fill-rule="evenodd"/>`
 const place = (d, x, y, s = 1) => transform(transform(d, { s }), { x, y })
 
-// Horizontal: mark 150 tall; word at its drawn size, x-height centred on the mark; gap 0.3 of the mark.
+// Horizontal: mark 150 tall; word at its drawn size, x-height centered on the mark; gap 0.3 of the mark.
 function horizontal(fill) {
   const H = 150, s = H / M, gap = H * 0.3
   const wy = H / 2 + xh / 2 - baseline
@@ -63,7 +63,7 @@ function horizontal(fill) {
   const m = place(markD, 0, -top, s), w = place(wordD, H + gap, wy - top)
   return { w: H + gap + WW, h: bottom - top, body: el(m, fill) + el(w, fill) }
 }
-// Stacked: mark 200 wide, the word 1.6 times its width centred under it, a gap of 0.22 of the mark.
+// Stacked: mark 200 wide, the word 1.6 times its width centered under it, a gap of 0.22 of the mark.
 function stacked(fill) {
   const S = 200, s = S / M, gap = S * 0.22, ws = (S * 1.6) / WW, ww = WW * ws, wh = WH * ws, Wd = Math.max(S, ww)
   const m = place(markD, (Wd - S) / 2, 0, s), w = place(wordD, (Wd - ww) / 2, S + gap, ws)
@@ -97,7 +97,7 @@ write(
       about:
         'Peepless counts what small apps want to know (how many people came, from where, and whether they used the thing) and keeps daily totals only. No cookie, no visitor ID, no IP address, so there is nothing about anyone to leak and no cookie banner to show.\n\nThe mark is a closed eye in a ring: it counts without looking.',
       construction:
-        'On a 256 grid, in one stroke weight of 18: a ring of radius 116, and a closed eye whose lid is an arc of radius 76 from 28° to 152° with round ends, with five lashes 22 long, 20° apart, radial from the lid’s centre.',
+        'On a 256 grid, in one stroke weight of 18: a ring of radius 116, and a closed eye whose lid is an arc of radius 76 from 28° to 152° with round ends, with five lashes 22 long, 20° apart, radial from the lid’s center.',
       website: 'mattblack.space/tools/peepless',
       colors: [
         { name: 'Ember', hex: C.orange, role: 'primary', usage: 'The logo, the wordmark, headings and the brand field.' },

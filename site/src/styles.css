@@ -1,7 +1,7 @@
 /* The Daybook. VOICE work: a well-typeset spec and a bookkeeper's calm; occasionally cheeky in the margin
    IDEA an accountant's daybook: one ruled line per counter per day, posted from slips that are then shredded
    PICTURE the home ledger receiving a beacon slip, posting +1s, shredding the slip
-   COLOUR Cream paper (Night at night), Night ink, Ember for headings and stamps, Pine only for the margin rule
+   COLOR Cream paper (Night at night), Night ink, Ember for headings and stamps, Pine only for the margin rule
    TYPE Sora for headings and every figure (tabular), Inter for text, JetBrains Mono for code
    LAYOUT folio strip, then a margin column with entry refs beside a ruled sheet; phone keeps a thin margin */
 :root{color-scheme:light dark;

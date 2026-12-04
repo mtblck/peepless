@@ -79,7 +79,7 @@ interface Peepless<E extends string = string> {
 - `debug` answers "is it working?" on localhost, where nothing is sent by design. Today the only
   test is to deploy and watch the network tab.
 - `respectGPC` is off by default. Peepless stores nothing about a person, so there is nothing for
-  Global Privacy Control to forbid, and honouring it would undercount. The README says so, and the
+  Global Privacy Control to forbid, and honoring it would undercount. The README says so, and the
   option is there for anyone who wants it anyway.
 - Leaving the public surface in 0.2: `routeOf`, `blocked`, `readIgnoreParam`, `ignored`,
   `DEFAULT_ENDPOINT`, `DEFAULT_IGNORE_PARAM`.
@@ -251,6 +251,6 @@ Matt settled these on 2026-12-04:
    has no way to describe a function you import, so `start`, `track`, `createHandler` and the rest are
    documented from their TypeScript types and doc comments, on the same site.
 3. **Campaign tags: yes**, in 0.4, as an allow-list on the server.
-4. **Global Privacy Control: not honoured by default**, with `respectGPC: true` for those who want it.
+4. **Global Privacy Control: not honored by default**, with `respectGPC: true` for those who want it.
 5. **Days stay UTC.**
 6. **The dashboard endpoint** gets checked against `openapi.yaml` in 0.2. This roadmap was written without reading mtblck/dashboard.

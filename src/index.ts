@@ -56,7 +56,7 @@ export interface PeeplessOptions {
   campaigns?: readonly string[]
   /**
    * Send nothing from a browser with Global Privacy Control on. Default false: peepless keeps
-   * nothing about a person, so there is nothing for GPC to opt out of, and honouring it undercounts.
+   * nothing about a person, so there is nothing for GPC to opt out of, and honoring it undercounts.
    */
   respectGPC?: boolean
 }
