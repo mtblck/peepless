@@ -17,8 +17,10 @@
 
 import { addDays, countersOf, isDay, SOURCES, summarize, utcDay, type CountRow, type Source } from './internal/counters'
 import { supabase } from './internal/supabase'
-import { BUILT_IN, EVENT, MAX_BODY, PROJECT, ROUTE } from './internal/wire'
+import { BUILT_IN, CAMPAIGN, EVENT, MAX_BODY, PROJECT, ROUTE } from './internal/wire'
 
+export { d1Store, type D1Like, type D1StatementLike } from './internal/d1'
+export { postgresStore, type Query } from './internal/postgres'
 export { SOURCES, sourceOf, summarize, type CountRow, type DayTotals, type Source, type Summary } from './internal/counters'
 
 export interface ProjectConfig {
@@ -28,6 +30,11 @@ export interface ProjectConfig {
   events?: readonly string[]
   /** The page-type patterns the client sends (the same list as its `routes`). Anything else counts as page:other. */
   routes?: readonly string[]
+  /**
+   * Campaign tags this project counts as via:<tag>, from ?ref= (or ?utm_source=) on a visit,
+   * e.g. ["newsletter", "launch"]. The client's `campaigns` lists the same. Any other tag counts as via:other.
+   */
+  campaigns?: readonly string[]
 }
 
 export interface Store {
@@ -49,6 +56,19 @@ export interface HandlerOptions {
   country?: (req: Request) => string | null | undefined
   /** Where a visit came from, first match wins. Default: SOURCES. */
   sources?: readonly Source[]
+  /**
+   * The address the rate limit keys on. Default: the first x-forwarded-for entry, then x-real-ip,
+   * then cf-connecting-ip. A client can set x-forwarded-for itself on a host that passes it
+   * through untouched, so name the header your host sets: on Cloudflare,
+   * `(req) => req.headers.get('cf-connecting-ip')`. Return null to put everyone in one bucket.
+   * The address is never stored, and the limit lives in this instance's memory.
+   */
+  address?: (req: Request) => string | null | undefined
+  /**
+   * Decides whether a User-Agent is a bot, whose beacons are dropped. Default: the built-in
+   * `isBot`. Wrap it to add your own: `(ua) => isBot(ua) || /mymonitor/i.test(ua ?? '')`.
+   */
+  isBot?: (ua: string | null) => boolean
 }
 
 // Named crawlers mostly end in "bot" (Googlebot, DuckDuckBot), which the first two alternatives
@@ -110,6 +130,9 @@ function checkProjects(projects: Record<string, ProjectConfig>): void {
     for (const r of p.routes ?? []) {
       if (!ROUTE.test(r)) throw new Error(`peepless: route "${r}" (project "${name}") must start with / and use letters, digits and - _ . / * [ ] only.`)
     }
+    for (const c of p.campaigns ?? []) {
+      if (!CAMPAIGN.test(c) || c === 'other') throw new Error(`peepless: campaign "${c}" (project "${name}") must be lowercase letters, digits, - and _, and not "other".`)
+    }
     for (const e of p.events ?? []) {
       if (!EVENT.test(e) || BUILT_IN.includes(e)) throw new Error(`peepless: event "${e}" (project "${name}") must be lowercase letters, digits and underscores, and not pageview, visit or human.`)
     }
@@ -132,6 +155,8 @@ export function createHandler(opts: HandlerOptions): (req: Request) => Promise<R
   const perMinute = opts.perMinute ?? 60
   const country = opts.country ?? countryOf
   const sources = opts.sources ?? SOURCES
+  const bot = opts.isBot ?? isBot
+  const address = opts.address ?? ((req: Request) => req.headers.get('x-forwarded-for')?.split(',')[0].trim() || req.headers.get('x-real-ip') || req.headers.get('cf-connecting-ip'))
   const projects = new Map(
     Object.entries(opts.projects).map(([name, p]) => {
       const origins = originsOf(p)
@@ -176,11 +201,11 @@ export function createHandler(opts: HandlerOptions): (req: Request) => Promise<R
     if (!allowed(origin, p.origins)) return respond(403, {}, 'wrong origin')
     const cors = { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' }
 
-    const counters = countersOf(b, { hosts: p.hosts, events: p.events, routes: p.routes, sources, country: () => country(req) })
+    const counters = countersOf(b, { hosts: p.hosts, events: p.events, routes: p.routes, campaigns: p.campaigns, sources, country: () => country(req) })
     if (!counters) return respond(400, cors, 'no event by that name')
 
-    if (isBot(req.headers.get('user-agent'))) return respond(204, cors)
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || req.headers.get('x-real-ip') || req.headers.get('cf-connecting-ip') || ''
+    if (bot(req.headers.get('user-agent'))) return respond(204, cors)
+    const ip = address(req) ?? ''
     if (overLimit(`${ip}|${name}`)) return respond(204, cors)
     try {
       await opts.store.add(name, counters, utcDay())

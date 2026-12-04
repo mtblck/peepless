@@ -68,7 +68,7 @@ describe('openapi.yaml', () => {
   })
 
   it('describes the same beacon fields the client sends', () => {
-    const fields = ['event', 'project', 'ref', 'route', 'visit'] as const
+    const fields = ['event', 'project', 'ref', 'route', 'via', 'visit'] as const
     expect(Object.keys(spec.components.schemas.Beacon.properties).sort()).toEqual(fields)
     expectTypeOf<(typeof fields)[number]>().toEqualTypeOf<keyof Beacon>()
   })

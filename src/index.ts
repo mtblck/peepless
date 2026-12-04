@@ -48,6 +48,17 @@ export interface PeeplessOptions {
    * For seeing that it works before deploying; never leave it on in production.
    */
   debug?: boolean
+  /**
+   * Campaign tags this site counts, the same list as the server's `campaigns`, lowercase. On a
+   * visit whose address has ?ref=<tag> (or ?utm_source=<tag>), a listed tag is sent and any
+   * other value is sent as "other", so a referral code or an email never leaves the browser.
+   */
+  campaigns?: readonly string[]
+  /**
+   * Send nothing from a browser with Global Privacy Control on. Default false: peepless keeps
+   * nothing about a person, so there is nothing for GPC to opt out of, and honouring it undercounts.
+   */
+  respectGPC?: boolean
 }
 
 /** What `start` returns. `E` narrows `track` to the project's own event names. */
@@ -83,7 +94,7 @@ export function start<E extends string = string>(opts: PeeplessOptions): Peeples
   if (current) return current
   readIgnoreParam(opts.ignoreParam ?? 'peepless-ignore')
   const hosts = typeof opts.host === 'string' ? [opts.host] : opts.host
-  const why = blocked(hosts, opts.debug)
+  const why = blocked(hosts, opts.debug, opts.respectGPC)
   if (why) {
     queue = null
     // One line in development, so "nothing shows up" isn't a mystery; silent everywhere else.
@@ -163,6 +174,9 @@ export function start<E extends string = string>(opts: PeeplessOptions): Peeples
       if (ref !== location.hostname) {
         body.visit = true
         body.ref = ref
+        const q = new URLSearchParams(location.search)
+        const tag = (q.get('ref') ?? q.get('utm_source'))?.trim().toLowerCase()
+        if (tag && opts.campaigns) body.via = opts.campaigns.includes(tag) ? tag : 'other'
       }
       // An opted-out device's visit isn't counted, so its engagement mustn't be either,
       // even if it opts back in on this page.

@@ -14,6 +14,11 @@ export interface Beacon {
   ref?: string
   /** On a page view: the page-type pattern the path matched ("/docs/*"), or "/_other". Never the path. */
   route?: string
+  /**
+   * On a visit that arrived with ?ref= (or ?utm_source=): the tag when the site lists it in
+   * `campaigns`, else "other". The raw value never leaves the browser.
+   */
+  via?: string
 }
 
 /** A beacon is under 300 bytes; anything over this is refused before it is parsed. */
@@ -23,4 +28,6 @@ export const PROJECT = /^[a-z0-9][a-z0-9-]{0,63}$/
 export const EVENT = /^[a-z][a-z0-9_]{0,39}$/
 export const BUILT_IN: readonly string[] = ['pageview', 'visit', 'human']
 /** Route patterns: what fits a counter name in starters/supabase/schema.sql once "page:" is in front. */
+/** Campaign tags: lowercase letters, digits, - and _. "other" is what an unlisted tag counts as. */
+export const CAMPAIGN = /^[a-z0-9][a-z0-9_-]{0,39}$/
 export const ROUTE = /^\/[A-Za-z0-9_\-.[\]/*]{0,99}$/
