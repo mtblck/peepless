@@ -23,15 +23,22 @@ npm run verify     # every page in Chromium with the production CSP, two widths,
   `CHANGELOG.md` and `SECURITY.md` into `/docs/*/`, includes the starter files and the table from
   `schema.sql` verbatim, takes the AI prompt and the privacy paragraph from the README, inlines the
   logo from `brand/`, and builds the `from:` table from the handler's own `SOURCES`. A change to any
-  of those shows up on the next deploy. The reference and the counter grammar are still written by
-  hand: from 0.2 they come from `openapi.yaml`, `docs/counters.md` and the package's types.
+  of those shows up on the next deploy.
+- **The reference is generated** (`build/reference.ts`): the HTTP half from `openapi.yaml`, examples
+  included, and the functions from each export in `scripts/exports.txt`, read from the package's source
+  with its doc comments. The counters page renders `docs/counters.md`.
 - **The demo runs the real handler.** `src/handler.ts` imports `createHandler` from `../src/server.ts`
   and calls it with a request object built in the page, against a store that only reports what it was
   asked to add. The status codes, counters and bot filter on the demo and home pages are the
   package's, not a copy. (A browser `Request` drops `Origin` and `User-Agent`, so the request is a
   plain object with a standalone `Headers`.)
-- **The stats page is sample data** until the site counts itself (#27), which needs the read API
-  from 0.3 and an endpoint with a database.
+- **The site counts itself** with the published `peepless` package: `src/main.ts` starts the client
+  (only on mattblack.space), the copy buttons and the demo track events, and `api/peepless.ts` is the
+  counter. `src/counted.ts` holds the project, routes and events both sides use.
+- **The stats page is live**: `api/stats.ts` answers the last 30 days with `readCounts` and `summarize`,
+  public and cached for 10 minutes, with countries under 10 visits folded into "others". Until it
+  answers (no database yet, or `vite preview`), the page shows seeded sample data and says so.
+  `npm run verify` stubs the endpoint so the live path is drawn.
 
 ## Hosting
 
@@ -49,3 +56,7 @@ The site deploys as its own Vercel project, and mattblack.space proxies `/tools/
 
 Vercel project: import the repo with **Root Directory `site`**, framework Vite. Then add the rewrite
 `/tools/peepless/(.*)` → `https://<production domain>/tools/peepless/$1` in mb-portfolio.
+
+Counting: run `starters/supabase/schema.sql` on a Supabase project and set `SUPABASE_URL` and
+`SUPABASE_SERVICE_ROLE_KEY` on the Vercel project. `vercel.json` rewrites `/tools/peepless/api/peepless/`
+and `/tools/peepless/api/stats/` to the functions in `api/` (the only rewrites `hosting:check` allows).

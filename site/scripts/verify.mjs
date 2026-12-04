@@ -26,12 +26,22 @@ const VIEWS = [
   ['phone', { width: 390, height: 844 }],
 ]
 
+const day = (i) => new Date(Date.now() - (29 - i) * 864e5).toISOString().slice(0, 10)
+const STATS = {
+  since: day(0), until: day(29), pageviews: 900, visits: 300, humans: 210,
+  sources: { search: 120, direct: 100, hn: 80 }, campaigns: {}, countries: { us: 150, de: 40, others: 110 },
+  pages: { '/tools/peepless/': 500, '/tools/peepless/setup/': 400 }, events: { copied_install: 30 },
+  days: Array.from({ length: 30 }, (_, i) => ({ day: day(i), pageviews: 30, visits: 10, humans: 7 })),
+}
+
 const browser = await chromium.launch()
 const problems = []
 for (const scheme of ['light', 'dark']) {
   for (const [name, viewport] of VIEWS) {
     const ctx = await browser.newContext({ viewport, colorScheme: scheme, deviceScaleFactor: 1 })
     const page = await ctx.newPage()
+    // vite preview has no functions: answer the stats endpoint the way api/stats.ts does, so the live path is drawn.
+    await page.route('**/tools/peepless/api/stats/', (r) => r.fulfill({ json: STATS }))
     let where = ''
     page.on('console', (m) => m.type() === 'error' && problems.push(`${where}: console: ${m.text()}`))
     page.on('pageerror', (e) => problems.push(`${where}: ${e.message}`))
@@ -55,6 +65,10 @@ for (const scheme of ['light', 'dark']) {
     await page.click('#demoForm button[type=submit]')
     const answered = await page.waitForFunction(() => document.querySelector('#rst')?.textContent === '400', null, { timeout: 3000 }).catch(() => null)
     if (!answered) problems.push(`${where}: an unlisted event didn't answer 400 (got ${await page.textContent('#rst')})`)
+    // The stats page drew the endpoint's numbers, not the sample.
+    where = `${scheme} ${name} stats`
+    await page.goto(base + 'stats/', { waitUntil: 'networkidle' })
+    if ((await page.textContent('#mode')) !== 'Live') problems.push(`${where}: the live numbers weren't shown`)
     await ctx.close()
   }
 }
