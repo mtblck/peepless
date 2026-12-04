@@ -71,13 +71,13 @@
     "check": "npm run typecheck && npm test && npm run build && npm run exports && npm run size && npm run smoke && npm pack --dry-run"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261114.1",
-    "@electric-sql/pglite": "0.5.16",
+    "@cloudflare/workers-types": "5.20261129.1",
+    "@electric-sql/pglite": "0.6.1",
     "jsdom": "29.1.1",
     "miniflare": "4.20260730.0",
     "typescript": "7.0.2",
-    "vite": "8.3.4",
-    "vitest": "5.0.5",
+    "vite": "8.4.0",
+    "vitest": "5.1.2",
     "yaml": "2.9.1"
   }
 }
