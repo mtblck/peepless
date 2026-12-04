@@ -66,3 +66,93 @@ export function countersOf(b: Record<string, unknown>, c: CounterContext): strin
   if (typeof b.event === 'string' && !BUILT_IN.includes(b.event) && c.events?.includes(b.event)) return [b.event]
   return null
 }
+
+/** One stored total: a counter's count for one UTC day. */
+export interface CountRow {
+  /** UTC day, YYYY-MM-DD. */
+  day: string
+  counter: string
+  count: number
+}
+
+/** One day's headline numbers. */
+export interface DayTotals {
+  day: string
+  pageviews: number
+  visits: number
+  humans: number
+}
+
+/** A report built from counter names, so nobody has to parse `from:` by hand. */
+export interface Summary {
+  pageviews: number
+  visits: number
+  /** Engaged visits: a real input, or 10 s on screen. */
+  humans: number
+  /** `from:*`, by source key ("search", "direct"), largest first. */
+  sources: Record<string, number>
+  /** `via:*`, by campaign tag, largest first. Empty until campaign tags arrive (0.4). */
+  campaigns: Record<string, number>
+  /** `country:*`, by lowercase country code ("us", "xx" for unknown), largest first. */
+  countries: Record<string, number>
+  /** `page:*`, by route pattern ("/blog/*", "other"), largest first. */
+  pages: Record<string, number>
+  /** The project's own events, largest first. */
+  events: Record<string, number>
+  /** Every day in the range, oldest first, with zeros for days with nothing. */
+  days: DayTotals[]
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+/** True for a real calendar day written YYYY-MM-DD. */
+export const isDay = (s: unknown): s is string => {
+  if (typeof s !== 'string' || !DAY.test(s)) return false
+  const t = Date.parse(`${s}T00:00:00Z`)
+  // 2026-13-01 doesn't parse; 2026-02-30 parses to March, so it must read back the same.
+  return !Number.isNaN(t) && utcDay(new Date(t)) === s
+}
+/** The day `n` days after `day` (before, for negative n). */
+export const addDays = (day: string, n: number): string => utcDay(new Date(Date.parse(`${day}T00:00:00Z`) + n * 864e5))
+
+const ranked = (m: Map<string, number>) => Object.fromEntries([...m].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)))
+
+/**
+ * Turns stored rows into a report: totals, sources, campaigns, countries, pages, events and a
+ * per-day series. With `range`, `days` covers every day in it; without, the days the rows span.
+ */
+export function summarize(rows: readonly CountRow[], range?: { since: string; until: string }): Summary {
+  const groups = { sources: new Map(), campaigns: new Map(), countries: new Map(), pages: new Map(), events: new Map() } as Record<'sources' | 'campaigns' | 'countries' | 'pages' | 'events', Map<string, number>>
+  const prefixes = { 'from:': groups.sources, 'via:': groups.campaigns, 'country:': groups.countries, 'page:': groups.pages } as const
+  const byDay = new Map<string, DayTotals>()
+  const totals = { pageviews: 0, visits: 0, humans: 0 }
+  const add = (m: Map<string, number>, k: string, n: number) => m.set(k, (m.get(k) ?? 0) + n)
+  for (const { day, counter, count } of rows) {
+    // A switch, not an object lookup: an event may be called "constructor".
+    const key = counter === 'pageview' ? 'pageviews' : counter === 'visit' ? 'visits' : counter === 'human' ? 'humans' : null
+    if (key) {
+      totals[key] += count
+      const d = byDay.get(day) ?? { day, pageviews: 0, visits: 0, humans: 0 }
+      d[key] += count
+      byDay.set(day, d)
+      continue
+    }
+    const prefix = (Object.keys(prefixes) as (keyof typeof prefixes)[]).find((p) => counter.startsWith(p))
+    if (prefix) add(prefixes[prefix], counter.slice(prefix.length), count)
+    else if (!counter.includes(':')) add(groups.events, counter, count)
+    // A prefix this version doesn't know (added in a later one) is left out, not misread as an event.
+  }
+  const known = [...new Set(rows.map((r) => r.day))].sort()
+  const since = range?.since ?? known[0]
+  const until = range?.until ?? known[known.length - 1]
+  const days: DayTotals[] = []
+  if (since && until) for (let d = since; d <= until; d = addDays(d, 1)) days.push(byDay.get(d) ?? { day: d, pageviews: 0, visits: 0, humans: 0 })
+  return {
+    ...totals,
+    sources: ranked(groups.sources),
+    campaigns: ranked(groups.campaigns),
+    countries: ranked(groups.countries),
+    pages: ranked(groups.pages),
+    events: ranked(groups.events),
+    days,
+  }
+}

@@ -36,6 +36,22 @@ These are instructions for an AI coding assistant adding peepless to an app. Fol
 
 7. Privacy page: if the app has one, add the text below. If it has a setting for analytics, wire it to `optOut()` / `optIn()` / `isOptedOut()` from `peepless`; don't gate `start` on it. Add: "We count visits with peepless, which keeps daily totals only: how many pages were viewed, which sites and countries visits came from, and how many times features were used. No cookies, identifiers, IP addresses or browsing history are stored."
 
+## Showing the numbers (only if the user asks for a stats page)
+
+Read on the server, never in the browser, with the same env vars as the endpoint:
+
+```ts
+import { readCounts, summarize, supabaseStore } from 'peepless/server'
+const store = supabaseStore({ url: process.env.SUPABASE_URL!, key: process.env.SUPABASE_SERVICE_ROLE_KEY! })
+const since = '<YYYY-MM-DD>', until = '<YYYY-MM-DD>' // UTC days, inclusive
+const s = summarize(await readCounts(store, { project: '<slug>', since, until }), { since, until })
+```
+
+`s` has `pageviews`, `visits`, `humans` (engaged visits), maps `sources`, `countries`, `pages` and `events` (name → count, largest first), and `days` (`[{ day, pageviews, visits, humans }]`, zeros included). Render those; don't parse counter names yourself.
+
+- Next.js: do this in a Server Component or route handler. Protect the page (it's the owner's data) unless the user wants it public.
+- Vite/React SPA on Supabase: the browser can't hold the key, so deploy `supabase/functions/peepless-stats/index.ts` from https://unpkg.com/peepless/starters/supabase/functions/peepless-stats/index.ts with `--no-verify-jwt`, set the secret `PEEPLESS_STATS_TOKEN` to a long random value, and call it from a server or another Edge Function with `Authorization: Bearer <token>`. Never put that token in client code.
+
 ## Don'ts
 
 - Don't send user IDs, emails, file names, search terms or URLs as event names, and don't add new fields to the beacon. The server ignores them, and the privacy promise depends on it.
@@ -45,10 +61,11 @@ These are instructions for an AI coding assistant adding peepless to an app. Fol
 
 ## Testing
 
-Nothing is counted on localhost, on preview URLs, or in Playwright/Puppeteer (navigator.webdriver). To see what it would send while developing, add `debug: true` to `start` (or `data-debug` to the script tag): each beacon is logged to the console as `peepless (debug, not sent): ...` instead of sent. Remove it before deploying. `start(...).reason` says why nothing is sent. To see it working for real, open the live site and check the network tab for a POST to the endpoint with status 204. Or run `select * from peepless.counts order by day desc` in Supabase. Add `?peepless-ignore` to the live URL once to stop counting your own device.
+Nothing is counted on localhost, on preview URLs, or in Playwright/Puppeteer (navigator.webdriver). To see what it would send while developing, add `debug: true` to `start` (or `data-debug` to the script tag): each beacon is logged to the console as `peepless (debug, not sent): ...` instead of sent. Remove it before deploying. `start(...).reason` says why nothing is sent. To see it working for real, open the live site and check the network tab for a POST to the endpoint with status 204, then run `npx peepless report`. If nothing shows up, run `npx peepless doctor --site <https://site> --project <slug>` and fix what it reports. Or run `select * from peepless.counts order by day desc` in Supabase. Add `?peepless-ignore` to the live URL once to stop counting your own device.
 
 ## Reference
 
 - README: https://github.com/mtblck/peepless#readme
 - Counters: pageview, visit, human, from:<source>, country:<cc>, page:<pattern>, and your events. Full grammar: https://unpkg.com/peepless/docs/counters.md
-- HTTP contract for the endpoint: https://unpkg.com/peepless/openapi.yaml
+- HTTP contract for the endpoint and the stats endpoint: https://unpkg.com/peepless/openapi.yaml
+- In a terminal: `npx peepless report` (last 30 days) and `npx peepless doctor --site <https://site> --project <slug>` (finds why nothing is counted).

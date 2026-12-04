@@ -92,7 +92,11 @@ export function start<E extends string = string>(opts: PeeplessOptions): Peeples
   }
 
   const endpoint = opts.endpoint ?? '/api/peepless'
+  const doc = document as Document & { prerendering?: boolean }
+  // Beacons from a prerendered page wait until someone sees it, and go if they ever do.
+  const held: Omit<Beacon, 'project'>[] = []
   const send = (body: Omit<Beacon, 'project'>) => {
+    if (doc.prerendering) return void held.push(body)
     // Checked per send, so opting out (or in) mid-session takes effect at once.
     if (isOptedOut()) return
     const beacon: Beacon = { project: opts.project, ...body }
@@ -145,7 +149,6 @@ export function start<E extends string = string>(opts: PeeplessOptions): Peeples
   }
 
   let arrival = true
-  let path = location.pathname
   const view = () => {
     const body: Omit<Beacon, 'project'> = { event: 'pageview' }
     if (opts.routes) body.route = routeOf(location.pathname, opts.routes)
@@ -160,12 +163,16 @@ export function start<E extends string = string>(opts: PeeplessOptions): Peeples
       if (ref !== location.hostname) {
         body.visit = true
         body.ref = ref
-        set(session, HUMAN_KEY, 'due')
       }
-      // A visit not yet engaged (this page or an earlier one in the tab) starts watching.
-      // Without session storage, only the arrival page watches.
-      const state = get(session, HUMAN_KEY)
-      if (state === 'due' || (state === null && body.visit)) watch()
+      // An opted-out device's visit isn't counted, so its engagement mustn't be either,
+      // even if it opts back in on this page.
+      if (!isOptedOut()) {
+        if (body.visit) set(session, HUMAN_KEY, 'due')
+        // A visit not yet engaged (this page or an earlier one in the tab) starts watching.
+        // Without session storage, only the arrival page watches.
+        const state = get(session, HUMAN_KEY)
+        if (state === 'due' || (state === null && body.visit)) watch()
+      }
     }
     send(body)
   }
@@ -174,9 +181,12 @@ export function start<E extends string = string>(opts: PeeplessOptions): Peeples
   // pushState, replaceState or back/forward. A change to the query or hash alone is not one,
   // so hash routers count their first page only. A page restored from the back/forward
   // cache is shown again, so it counts, as the full reload it replaces would have.
+  // Trailing slashes don't make a new page: a router that tidies /app into /app/ counts once.
+  const here = () => location.pathname.replace(/(.)\/+$/, '$1')
+  let path = here()
   const moved = () => {
-    if (location.pathname === path) return
-    path = location.pathname
+    if (here() === path) return
+    path = here()
     view()
   }
   for (const m of ['pushState', 'replaceState'] as const) {
@@ -189,8 +199,15 @@ export function start<E extends string = string>(opts: PeeplessOptions): Peeples
   addEventListener('popstate', moved)
   addEventListener('pageshow', (e) => e.persisted && view())
 
-  const doc = document as Document & { prerendering?: boolean }
-  if (doc.prerendering) doc.addEventListener('prerenderingchange', view, { once: true })
+  if (doc.prerendering)
+    doc.addEventListener(
+      'prerenderingchange',
+      () => {
+        view()
+        held.splice(0).forEach(send)
+      },
+      { once: true },
+    )
   else view()
 
   const once = new Set<string>()

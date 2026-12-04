@@ -1,6 +1,6 @@
 {
   "name": "peepless",
-  "version": "0.1.1",
+  "version": "0.3.0",
   "description": "Privacy-first analytics for your vibe-coded app: daily totals of page views, real visitors, countries and the things people do. No cookies, no IDs, under 2 KB.",
   "type": "module",
   "license": "MIT",
@@ -25,6 +25,9 @@
   "sideEffects": [
     "./dist/peepless.js"
   ],
+  "bin": {
+    "peepless": "dist/cli.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -52,7 +55,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "build": "vite build -c vite.config.ts && vite build -c vite.auto.config.ts && tsc -p tsconfig.json",
+    "build": "vite build -c vite.config.ts && vite build -c vite.auto.config.ts && vite build -c vite.cli.config.ts && tsc -p tsconfig.json",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
     "size": "node scripts/size.mjs",

@@ -15,10 +15,11 @@
  *   country:<cc>     on a visit, when the host tells us the country ("country:us"), else country:xx
  */
 
-import { countersOf, SOURCES, utcDay, type Source } from './internal/counters'
+import { addDays, countersOf, isDay, SOURCES, summarize, utcDay, type CountRow, type Source } from './internal/counters'
+import { supabase } from './internal/supabase'
 import { BUILT_IN, EVENT, MAX_BODY, PROJECT, ROUTE } from './internal/wire'
 
-export { SOURCES, sourceOf, type Source } from './internal/counters'
+export { SOURCES, sourceOf, summarize, type CountRow, type DayTotals, type Source, type Summary } from './internal/counters'
 
 export interface ProjectConfig {
   /** The site's origin(s), e.g. "https://example.com". Beacons from anywhere else are refused. "www." is accepted too. */
@@ -191,31 +192,106 @@ export function createHandler(opts: HandlerOptions): (req: Request) => Promise<R
   }
 }
 
+/** A store you can also read back from: what `readCounts` and `createStatsHandler` need. */
+export interface ReadableStore extends Store {
+  /** Every count for the project from `since` to `until`, both whole UTC days, inclusive. */
+  read(project: string, since: string, until: string): Promise<CountRow[]>
+}
+
 /**
- * Counts in Supabase, through the `peepless_add` function in
+ * Counts in Supabase, through `peepless_add` and `peepless_counts` in
  * starters/supabase/schema.sql. Use the service-role or a secret key, on the server only.
  */
-export function supabaseStore(opts: { url: string; key: string; fetch?: typeof fetch }): Store {
-  const f = opts.fetch ?? fetch
-  const endpoint = `${opts.url.replace(/\/+$/, '')}/rest/v1/rpc/peepless_add`
-  // Legacy service_role keys are JWTs and go in Authorization too; new sb_secret_ keys go in apikey alone.
-  const headers: Record<string, string> = { apikey: opts.key, 'Content-Type': 'application/json' }
-  if (opts.key.startsWith('eyJ')) headers.Authorization = `Bearer ${opts.key}`
+export function supabaseStore(opts: { url: string; key: string; fetch?: typeof fetch }): ReadableStore {
+  const db = supabase(opts)
   return {
-    async add(project, counters, day) {
-      const res = await f(endpoint, { method: 'POST', headers, body: JSON.stringify({ p_project: project, p_counters: counters, p_day: day }) })
-      if (!res.ok) throw new Error(`Supabase answered ${res.status}: ${(await res.text()).slice(0, 200)}`)
+    add: db.add,
+    async read(project, since, until) {
+      return (await db.rows(since, until, project)).map(({ day, counter, count }) => ({ day, counter, count }))
     },
   }
 }
 
 /** Counts in memory, for tests and local development. `totals` is "day|project|counter" → count. */
-export function memoryStore(): Store & { totals: Map<string, number> } {
+export function memoryStore(): ReadableStore & { totals: Map<string, number> } {
   const totals = new Map<string, number>()
   return {
     totals,
     async add(project, counters, day) {
-      for (const c of counters) totals.set(`${day}|${project}|${c}`, (totals.get(`${day}|${project}|${c}`) ?? 0) + 1)
+      // Like peepless_add: a counter named twice in one call counts once.
+      for (const c of new Set(counters)) totals.set(`${day}|${project}|${c}`, (totals.get(`${day}|${project}|${c}`) ?? 0) + 1)
     },
+    async read(project, since, until) {
+      const rows: CountRow[] = []
+      for (const [k, count] of totals) {
+        const [day, p, counter] = k.split('|')
+        if (p === project && day >= since && day <= until) rows.push({ day, counter, count })
+      }
+      return rows.sort((a, b) => (a.day + a.counter < b.day + b.counter ? -1 : 1))
+    },
+  }
+}
+
+/**
+ * Reads a project's counts for a range of UTC days (YYYY-MM-DD, both inclusive), checking the
+ * query first. Pass the rows to `summarize` for a report.
+ */
+export async function readCounts(store: ReadableStore, query: { project: string; since: string; until: string }): Promise<CountRow[]> {
+  const { project, since, until } = query
+  if (!PROJECT.test(project)) throw new Error(`peepless: "${project}" is not a project name.`)
+  if (!isDay(since) || !isDay(until)) throw new Error('peepless: since and until are UTC days, written YYYY-MM-DD.')
+  if (since > until) throw new Error('peepless: since comes after until.')
+  return store.read(project, since, until)
+}
+
+/** The longest range one stats request may ask for. */
+const MAX_DAYS = 366
+
+/** Compares in time that doesn't depend on where the strings differ. */
+function sameSecret(given: string, expected: string): boolean {
+  let d = given.length ^ expected.length
+  for (let i = 0; i < expected.length; i++) d |= (given.charCodeAt(i) | 0) ^ expected.charCodeAt(i)
+  return d === 0
+}
+
+export interface StatsOptions {
+  store: ReadableStore
+  /**
+   * The bearer token a reader must send: a long random secret (at least 16 characters),
+   * not the database key. Until one is set, every request gets 503.
+   */
+  token: string | undefined
+}
+
+/**
+ * The read side over HTTP: `GET ?project=my-app&since=2026-11-01&until=2026-11-30` with
+ * `Authorization: Bearer <token>` answers a `Summary` as JSON (openapi.yaml). `since` and
+ * `until` default to the last 30 days, today included. Serve it on its own path, never the
+ * beacon's: it is for your server or a stats page's server, and its token never goes to a browser.
+ */
+export function createStatsHandler(opts: StatsOptions): (req: Request) => Promise<Response> {
+  const token = opts.token ?? ''
+  const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
+    new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store', ...headers } })
+  return async (req) => {
+    if (req.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } })
+    if (token.length < 16) return json(503, { error: 'stats are off: set a token of at least 16 characters' })
+    const given = /^Bearer (.+)$/.exec(req.headers.get('authorization') ?? '')?.[1] ?? ''
+    if (!sameSecret(given, token)) return json(401, { error: 'unauthorized' }, { 'WWW-Authenticate': 'Bearer' })
+    const q = new URL(req.url).searchParams
+    const project = q.get('project') ?? ''
+    const until = q.get('until') ?? utcDay()
+    if (!PROJECT.test(project)) return json(400, { error: 'give ?project=' })
+    const since = q.get('since') ?? (isDay(until) ? addDays(until, -29) : '')
+    if (!isDay(since) || !isDay(until) || since > until) return json(400, { error: 'since and until are UTC days (YYYY-MM-DD), since first' })
+    if (addDays(since, MAX_DAYS - 1) < until) return json(400, { error: `at most ${MAX_DAYS} days at a time` })
+    let rows: CountRow[]
+    try {
+      rows = await opts.store.read(project, since, until)
+    } catch (e) {
+      console.error('[peepless]', e instanceof Error ? e.message : e)
+      return json(500, { error: 'could not read' })
+    }
+    return json(200, { project, since, until, ...summarize(rows, { since, until }) })
   }
 }
