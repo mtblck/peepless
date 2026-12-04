@@ -11,6 +11,7 @@
  * Counter names:
  *   pageview, visit, human, <your events>
  *   from:<source>    on a visit: search, social sites by name, direct or other
+ *   via:<tag>        on a visit with a ?ref= tag the project lists in `campaigns`, else via:other
  *   page:<pattern>   the page-type pattern ("/docs/*"), or page:other
  *   country:<cc>     on a visit, when the host tells us the country ("country:us"), else country:xx
  */

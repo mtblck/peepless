@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: peepless
-  version: 0.3.0
+  version: 0.4.0
   summary: The HTTP side of peepless, privacy-first daily counts.
   description: |
     The beacon endpoint that `createHandler` from `peepless/server` serves, and that the
@@ -429,7 +429,7 @@ components:
         visits: { type: integer, minimum: 0 }
         humans: { type: integer, minimum: 0, description: 'Engaged visits: a real input, or 10 seconds on screen.' }
         sources: { $ref: '#/components/schemas/Counts', description: '`from:*`, by source key.' }
-        campaigns: { $ref: '#/components/schemas/Counts', description: '`via:*`, by campaign tag. Empty until campaign tags arrive.' }
+        campaigns: { $ref: '#/components/schemas/Counts', description: '`via:*`, by campaign tag. Empty for a project without `campaigns`.' }
         countries: { $ref: '#/components/schemas/Counts', description: '`country:*`, by lowercase country code; `xx` is unknown.' }
         pages: { $ref: '#/components/schemas/Counts', description: '`page:*`, by route pattern, or `other`.' }
         events: { $ref: '#/components/schemas/Counts', description: "The project's own events." }
