@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `base` (and `data-base`): the path an app lives under when it shares its host with another, such as
+  `example.com/tools/x/` beside `example.com/`. A page reached from the same host but outside `base` now counts
+  as a visit, with that hostname as its referrer, so a click from the main site into the tool is counted. Without
+  `base`, nothing changes. The beacon sends nothing new.
+
 ## 1.0.0-rc.1
 
 The release candidate for 1.0, on npm under the `next` tag (`npm install peepless@next`). It runs on

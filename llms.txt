@@ -31,6 +31,8 @@ These are instructions for an AI coding assistant adding peepless to an app. Fol
 
    If the site is served on more than one domain, `host` takes a list: `host: ['example.com', 'example.org']`.
 
+   Only if this app shares its hostname with another site (it lives under a path such as `/tools/x/` on a bigger site): add `base: '/tools/x/'`, so visitors arriving from the rest of the site count as visits.
+
    Only if the user tags links (newsletters, launch posts) with `?ref=<tag>` or `?utm_source=<tag>`: list those tags, lowercase, as `campaigns: ['newsletter']` both here and in the server's project. Never put referral codes or user ids in the list.
 
    Route patterns are "/" for one exact path, "/blog/*" for everything under /blog, and "/posts/[id]" for one dynamic segment. Use the app's real page types. Leave routes out if unsure.

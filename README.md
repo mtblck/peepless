@@ -172,8 +172,15 @@ p.reason // 'not-live', 'automated', 'opted-out', 'no-beacon', 'no-browser' or '
 Then call `window.peepless.track('exported')`. Use `data-endpoint` if the
 endpoint isn't at `/api/peepless`, list several hosts in `data-host`
 separated by spaces, `data-campaigns="newsletter launch"` for campaign tags,
-`data-respect-gpc` to honor Global Privacy Control, and `data-debug` to log
-instead of sending.
+`data-respect-gpc` to honor Global Privacy Control, `data-base` for an app
+that shares its host (below), and `data-debug` to log instead of sending.
+
+**Two apps on one host?** A site at `example.com/` and a tool at
+`example.com/tools/x/` can count as two projects: each calls `start` with its
+own `project`. Give the tool `base: '/tools/x/'`, so someone who clicks through
+from the main site counts as a visit to the tool (from `example.com`, which the
+server files as `from:direct`, the site itself). Without `base`, only a
+referrer on another host makes a visit.
 
 ## What gets counted
 
