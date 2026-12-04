@@ -4,10 +4,10 @@
 - **What it does:** Privacy-first analytics for small apps: daily totals of visits, sources, countries and actions, with no cookie, ID, IP or URL stored. "Analytics that doesn't peep."
 - **Who it's for:** Makers of small and vibe-coded apps (Lovable, Bolt, Cursor, Next.js on Vercel, Supabase) who want to know "is anyone using this?" without a cookie banner.
 - **Adjectives:** honest, friendly, tiny, a little cheeky.
-- **Colours:** nothing to keep (no identity yet). Avoid Plausible's indigo and PostHog's orange and yellow.
+- **Colors:** nothing to keep (no identity yet). Avoid Plausible's indigo and PostHog's orange and yellow.
 - **Site:** https://mattblack.space/tools/peepless (not live yet).
 - **Category clichés:** the shield, the padlock, the eye with a slash through it, incognito glasses and hat, the generic bar chart or pie chart, the magnifying glass.
-- **Category audit:** Plausible (indigo, a P-like mark), Fathom (quiet navy and a simple mark), Simple Analytics (black and red, plain wordmark), Umami (a black circle), PostHog (a hedgehog in loud colours), Pirsch (a deer), GoatCounter (a goat), Counter.dev (blue). Mostly cool blues and purples with a geometric sans or an animal mascot. Room to stand apart: a warm, single-ink logo whose idea is *not looking* (a shut eye) or *counting without knowing who* (a tally), not a shield.
+- **Category audit:** Plausible (indigo, a P-like mark), Fathom (quiet navy and a simple mark), Simple Analytics (black and red, plain wordmark), Umami (a black circle), PostHog (a hedgehog in loud colors), Pirsch (a deer), GoatCounter (a goat), Counter.dev (blue). Mostly cool blues and purples with a geometric sans or an animal mascot. Room to stand apart: a warm, single-ink logo whose idea is *not looking* (a shut eye) or *counting without knowing who* (a tally), not a shield.
 
 ## Direction (defaults, until Matt answers)
 

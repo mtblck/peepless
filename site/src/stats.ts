@@ -80,7 +80,7 @@ async function live(): Promise<Stats | null> {
 }
 
 const label = (day: string, year = false) =>
-  new Date(day + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' })
+  new Date(day + 'T00:00:00Z').toLocaleDateString('en-US', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' })
 
 const real = await live()
 const S = real ?? sample()

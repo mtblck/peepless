@@ -4,7 +4,7 @@ labels: ["type:feature"]
 body:
   - type: markdown
     attributes:
-      value: "Peepless keeps daily totals and nothing about one person. Ideas that need to recognise someone (unique visitors, sessions, funnels) are out of scope: see [Not in 1.0, on purpose](https://github.com/mtblck/peepless/blob/main/docs/roadmap.md#not-in-10-on-purpose)."
+      value: "Peepless keeps daily totals and nothing about one person. Ideas that need to recognize someone (unique visitors, sessions, funnels) are out of scope: see [Not in 1.0, on purpose](https://github.com/mtblck/peepless/blob/main/docs/roadmap.md#not-in-10-on-purpose)."
   - type: textarea
     id: problem
     attributes:

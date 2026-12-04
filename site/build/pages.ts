@@ -253,7 +253,7 @@ function page(html: string, filename: string): string {
   const url = ORIGIN + path
   const main = relative(dirname(filename), resolve(SITE, 'src/main.ts')).split('\\').join('/')
   return `<!doctype html>
-<html lang="en-GB">
+<html lang="en-US">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">

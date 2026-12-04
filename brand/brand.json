@@ -3,7 +3,7 @@
   "shortName": "Peepless",
   "tagline": "Analytics that doesn't peep.",
   "about": "Peepless counts what small apps want to know (how many people came, from where, and whether they used the thing) and keeps daily totals only. No cookie, no visitor ID, no IP address, so there is nothing about anyone to leak and no cookie banner to show.\n\nThe mark is a closed eye in a ring: it counts without looking.",
-  "construction": "On a 256 grid, in one stroke weight of 18: a ring of radius 116, and a closed eye whose lid is an arc of radius 76 from 28° to 152° with round ends, with five lashes 22 long, 20° apart, radial from the lid’s centre.",
+  "construction": "On a 256 grid, in one stroke weight of 18: a ring of radius 116, and a closed eye whose lid is an arc of radius 76 from 28° to 152° with round ends, with five lashes 22 long, 20° apart, radial from the lid’s center.",
   "website": "mattblack.space/tools/peepless",
   "colors": [
     {

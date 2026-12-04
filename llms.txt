@@ -35,7 +35,7 @@ These are instructions for an AI coding assistant adding peepless to an app. Fol
 
    Route patterns are "/" for one exact path, "/blog/*" for everything under /blog, and "/posts/[id]" for one dynamic segment. Use the app's real page types. Leave routes out if unsure.
 
-5. Events: where an action finishes successfully (not when a button is clicked), add `import { track } from 'peepless'` and `track('<event>')`. Add every event name to `events` on the server, or it's refused. To count something once per item per page load, pass a key: `track('exported', fileId)`. The key never leaves the browser. In TypeScript, you can instead export what `start<'<event>' | '<event>'>({...})` returns and call `.track(...)` on it, so a misspelt event is a type error.
+5. Events: where an action finishes successfully (not when a button is clicked), add `import { track } from 'peepless'` and `track('<event>')`. Add every event name to `events` on the server, or it's refused. To count something once per item per page load, pass a key: `track('exported', fileId)`. The key never leaves the browser. In TypeScript, you can instead export what `start<'<event>' | '<event>'>({...})` returns and call `.track(...)` on it, so a misspelled event is a type error.
 
 6. CSP: if the app sets a Content-Security-Policy and uses the Edge Function, add its URL to `connect-src`. The no-bundler script, `public/peepless.js`, needs no CSP change.
 
