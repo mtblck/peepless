@@ -1,4 +1,4 @@
-<!--page {"id": "counters", "description": "Every counter name peepless writes: pageview, visit, human, from:, country:, page: and your events."}-->
+<!--page {"id": "counters", "description": "Every counter name peepless writes: pageview, visit, human, from:, via:, country:, page: and your events."}-->
 <section class="wrap sheet" aria-labelledby="h-counters">
  <div class="entry"><div class="ref">5.0</div><div class="body">
   <h1 id="h-counters">The chart of accounts</h1>
@@ -6,30 +6,12 @@
   <div class="stamps"><span class="stamp">Names never change after 1.0</span><span class="stamp r">Days stay UTC</span></div>
  </div></div>
  <div class="entry"><div class="ref">5.1</div><div class="body">
-  <h2>The grammar</h2>
-  <div class="scroll"><table class="spec stack">
-   <thead><tr><th>Counter</th><th>When it's +1</th><th>Example</th></tr></thead>
-   <tbody>
-    <tr><td data-l="Counter" class="code">pageview</td><td data-l="When it's +1">Every page, including client-side navigations</td><td data-l="Example" class="code">pageview</td></tr>
-    <tr><td data-l="Counter" class="code">visit</td><td data-l="When it's +1">The first page of a visit from another site, or from none</td><td data-l="Example" class="code">visit</td></tr>
-    <tr><td data-l="Counter" class="code">human</td><td data-l="When it's +1">Once per visit, on the first real tap, click, key press or wheel, or after 10 s on screen</td><td data-l="Example" class="code">human</td></tr>
-    <tr><td data-l="Counter" class="code">from:&lt;source&gt;</td><td data-l="When it's +1">On a visit: where it came from (table 5.2)</td><td data-l="Example" class="code">from:hn</td></tr>
-    <tr><td data-l="Counter" class="code">via:&lt;tag&gt;</td><td data-l="When it's +1">On a visit with a listed <code>?ref=</code> tag <span class="tag soon">coming in 0.4</span></td><td data-l="Example" class="code">via:newsletter</td></tr>
-    <tr><td data-l="Counter" class="code">country:&lt;cc&gt;</td><td data-l="When it's +1">On a visit: the country from your host's header, else <code>xx</code></td><td data-l="Example" class="code">country:de</td></tr>
-    <tr><td data-l="Counter" class="code">page:&lt;pattern&gt;</td><td data-l="When it's +1">The page-type pattern the path matched, or <code>other</code></td><td data-l="Example" class="code">page:/blog/*</td></tr>
-    <tr><td data-l="Counter" class="code">&lt;event&gt;</td><td data-l="When it's +1">Each <code>track()</code> of an event you listed. Matches <code>[a-z][a-z0-9_]{0,39}</code>; never <code>pageview</code>, <code>visit</code> or <code>human</code></td><td data-l="Example" class="code">signed_up</td></tr>
-   </tbody></table></div>
-  <p class="muted">A beacon makes 1 to 5 lines. <code>human ÷ visit</code> is the share of visits by real, engaged people: search and privacy bots that run JavaScript end up in <code>visit</code> but not in <code>human</code>.</p>
+  <p class="muted">Rendered from <a href="https://github.com/mtblck/peepless/blob/main/docs/counters.md"><code>docs/counters.md</code></a>, the counter-name contract.</p>
+  <div class="md"><!--md src="docs/counters.md"--></div>
  </div></div>
  <div class="entry"><div class="ref">5.2</div><div class="body">
   <h2>Sources: <code>from:</code></h2>
-  <p>First match wins. Anything else with a referrer is <code>from:other</code>; no referrer is <code>from:direct</code>. Adding a source changes counts slightly and ships in a minor release.</p>
+  <p>The built-in <code>SOURCES</code> list, read from the handler. First match wins. Anything else with a referrer is <code>from:other</code>; no referrer is <code>from:direct</code>.</p>
   <div class="scroll"><table class="spec stack"><thead><tr><th>Key</th><th>Referrer hosts</th></tr></thead><tbody><!--sources--></tbody></table></div>
- </div></div>
- <div class="entry"><div class="ref">5.3</div><div class="body">
-  <div class="two">
-   <div><h2>Countries: <code>country:</code></h2><p>From the header your host already sets: <code>x-vercel-ip-country</code> on Vercel, <code>cf-ipcountry</code> on Cloudflare, <code>cloudfront-viewer-country</code> on AWS. Lower-case ISO codes. Peepless never looks up an IP address. Pass <code>country: () =&gt; null</code> to count none.</p></div>
-   <div><h2>Pages: <code>page:</code></h2><p>Patterns, never paths. <code>"/"</code> matches one exact path, <code>"/blog/*"</code> everything under <code>/blog</code>, <code>"/posts/[id]"</code> one dynamic segment. The browser sends only the pattern it matched, and the server keeps it only if it's on the project's list.</p></div>
-  </div>
  </div></div>
 </section>
