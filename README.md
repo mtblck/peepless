@@ -158,15 +158,56 @@ on Vercel, `cf-ipcountry` on Cloudflare, `cloudfront-viewer-country` on AWS).
 Peepless never looks up an IP address. Pass `country: () => null` to
 `createHandler` to count no countries.
 
-### Reading your numbers
+## Reading your numbers
+
+**In a terminal:** `npx peepless report` prints the last 30 days for each
+project, from the same `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` the
+endpoint uses (it reads `.env.local` and `.env` too). Add `--project my-app`
+or `--days 7` to narrow it.
+
+**Nothing showing up?** `npx peepless doctor --site https://example.com --project my-app`
+checks that the table exists, that the key works, and that your endpoint
+answers a test beacon (one that counts nothing), and says which failed. Add
+`--endpoint` if yours isn't at `/api/peepless`.
+
+**In your own page:** read the counts on your server and let `summarize` turn
+counter names into a report:
+
+```ts
+import { readCounts, summarize, supabaseStore } from 'peepless/server'
+
+const store = supabaseStore({ url: process.env.SUPABASE_URL!, key: process.env.SUPABASE_SERVICE_ROLE_KEY! })
+const rows = await readCounts(store, { project: 'my-app', since: '2026-11-01', until: '2026-11-30' })
+const s = summarize(rows, { since: '2026-11-01', until: '2026-11-30' })
+// s.visits, s.humans, s.pageviews; s.sources.search, s.countries.de, s.pages['/blog/*'], s.events.exported;
+// s.days: [{ day, pageviews, visits, humans }, ...] with zeros for quiet days
+```
+
+Days are UTC. `human ÷ visit` is the share of visits by real, engaged people.
+Search and privacy bots that run JavaScript end up in `visit` but not in `human`.
+
+**Over HTTP:** when the page that shows the numbers lives somewhere without
+the database key (another app, a dashboard), serve them with
+`createStatsHandler` and a token of its own. The starters include it:
+[`starters/nextjs/app/api/peepless/stats/route.ts`](starters/nextjs/app/api/peepless/stats/route.ts)
+and [`starters/supabase/functions/peepless-stats/index.ts`](starters/supabase/functions/peepless-stats/index.ts).
+Set `PEEPLESS_STATS_TOKEN` to a long random secret (`openssl rand -hex 32`), then from a server:
+
+```sh
+curl -H "Authorization: Bearer $PEEPLESS_STATS_TOKEN" "https://example.com/api/peepless/stats?project=my-app"
+```
+
+It answers the same report as JSON for the last 30 days, or `&since=` and
+`&until=` (UTC days, up to 366 at a time). The token is not the database key
+and can only read. Keep it on servers: anyone with it can read your numbers.
+[`openapi.yaml`](openapi.yaml) describes the request and the answer.
+
+**In SQL:**
 
 ```sql
 select counter, sum(count) from peepless.counts
 where day > current_date - 30 group by counter order by 2 desc;
 ```
-
-`human ÷ visit` is the share of visits by real, engaged people. Search and
-privacy bots that run JavaScript end up in `visit` but not in `human`.
 
 ## What's never counted
 
@@ -197,7 +238,7 @@ import { createHandler, supabaseStore, memoryStore } from 'peepless/server'
 
 const handler = createHandler({
   projects: { 'my-app': { origin: 'https://example.com', events: ['exported'], routes: ['/', '/blog/*'] } },
-  store: supabaseStore({ url, key }), // or memoryStore(), or your own { add(project, counters, day) }
+  store: supabaseStore({ url, key }), // or memoryStore(), or your own { add(project, counters, day), read? }
   perMinute: 60,
   // country: (req) => req.headers.get('x-my-country'),
 })
@@ -207,6 +248,11 @@ const handler = createHandler({
 The handler only accepts beacons from the project's own origin, and refuses
 any event you didn't list. A wrong setting throws when the handler is created,
 so a typo fails at deploy time instead of silently counting nothing.
+
+Reading: `readCounts(store, { project, since, until })` returns `{ day, counter, count }`
+rows, `summarize(rows, range?)` turns them into a `Summary`, and
+`createStatsHandler({ store, token })` serves that over HTTP. A store you
+write yourself needs `read(project, since, until)` for these.
 
 ## Your privacy page
 

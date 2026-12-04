@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased (0.3)
+
+0.3 reads the numbers back. Nothing breaks.
+
+- `ReadableStore` (`Store` plus `read(project, since, until)`); `supabaseStore` reads through `peepless_counts`,
+  paging past Supabase's 1,000-row cap, and `memoryStore` reads too.
+- `readCounts(store, { project, since, until })` and `summarize(rows, range?)`: totals, sources, campaigns,
+  countries, pages, events and a per-day series, with zeros for quiet days. Types `CountRow`, `Summary`, `DayTotals`.
+- `createStatsHandler({ store, token })`: `GET ?project=&since=&until=` with a bearer token answers a `Summary`
+  as JSON. A wrong or missing token gets 401; without a token of 16+ characters it answers 503. In `openapi.yaml`,
+  with replayed examples, and in both starters (`app/api/peepless/stats/route.ts`, `functions/peepless-stats`).
+- `npx peepless report` (the last 30 days in the terminal) and `npx peepless doctor` (table, key and a test
+  beacon that counts nothing). Node only; nothing added to the browser bundle.
+- `memoryStore` counts a counter named twice in one call once, as `peepless_add` does.
+
 ## Unreleased (0.2)
 
 0.2 decides the public surface. Breaking changes are allowed before 1.0; each has a line here saying what to change.
