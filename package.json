@@ -1,23 +1,53 @@
 {
   "name": "peepless",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Privacy-first analytics for your vibe-coded app: daily totals of page views, real visitors, countries and the things people do. No cookies, no IDs, about 1.5 KB.",
   "type": "module",
   "license": "MIT",
   "author": "mtblck",
   "homepage": "https://github.com/mtblck/peepless#readme",
-  "repository": { "type": "git", "url": "git+https://github.com/mtblck/peepless.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mtblck/peepless.git"
+  },
   "bugs": "https://github.com/mtblck/peepless/issues",
-  "keywords": ["analytics", "privacy", "cookieless", "gdpr", "counter", "supabase", "vibe-coding", "lovable", "sendBeacon"],
-  "sideEffects": ["./dist/peepless.js"],
+  "keywords": [
+    "analytics",
+    "privacy",
+    "cookieless",
+    "gdpr",
+    "counter",
+    "supabase",
+    "vibe-coding",
+    "lovable",
+    "sendBeacon"
+  ],
+  "sideEffects": [
+    "./dist/peepless.js"
+  ],
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
-    "./server": { "types": "./dist/server.d.ts", "import": "./dist/server.js" },
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js"
+    },
     "./peepless.js": "./dist/peepless.js",
     "./package.json": "./package.json"
   },
-  "files": ["dist", "starters", "llms.txt", "README.md", "LICENSE"],
-  "engines": { "node": ">=18" },
+  "files": [
+    "dist",
+    "starters",
+    "llms.txt",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "build": "vite build -c vite.config.ts && vite build -c vite.auto.config.ts && tsc -p tsconfig.json",
     "test": "vitest run",
