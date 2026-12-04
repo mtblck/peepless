@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased (0.3)
+## 0.3.0
 
-0.3 reads the numbers back. Nothing breaks.
+0.3 reads the numbers back. It is also the first release with the 0.2 changes below, which were never
+published on their own: read their breaking lines when upgrading from 0.1.
 
 - `ReadableStore` (`Store` plus `read(project, since, until)`); `supabaseStore` reads through `peepless_counts`,
   paging past Supabase's 1,000-row cap, and `memoryStore` reads too.
@@ -15,7 +16,7 @@
   beacon that counts nothing). Node only; nothing added to the browser bundle.
 - `memoryStore` counts a counter named twice in one call once, as `peepless_add` does.
 
-## Unreleased (0.2)
+## 0.2.0 (not published; shipped in 0.3.0)
 
 0.2 decides the public surface. Breaking changes are allowed before 1.0; each has a line here saying what to change.
 
