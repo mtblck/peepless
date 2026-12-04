@@ -1,0 +1,19 @@
+{
+  "name": "tallyjar",
+  "version": "0.1.0",
+  "description": "Cookieless, privacy-first usage counts: page views, engaged visits and named events, sent same-origin to a daily-totals counter.",
+  "type": "module",
+  "license": "MIT",
+  "author": "mtblck",
+  "repository": { "type": "git", "url": "git+https://github.com/mtblck/dashboard.git", "directory": "packages/tallyjar" },
+  "keywords": ["analytics", "privacy", "cookieless", "counter", "sendBeacon"],
+  "sideEffects": false,
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    "./tallyjar.js": "./dist/tallyjar.js"
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "vite build -c vite.config.ts && vite build -c vite.auto.config.ts && tsc -p tsconfig.json"
+  }
+}
