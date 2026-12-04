@@ -90,6 +90,56 @@ describe('start', () => {
     expect(sent).toEqual([{ project: 'inlay', event: 'pageview', route: '/app/*' }])
   })
 
+  describe('with base (two apps on one host)', () => {
+    const tools = { ...opts, base: '/app/' }
+    const from = (url: string) => Object.defineProperty(document, 'referrer', { configurable: true, value: url })
+
+    it('counts a visit from the same host outside base, sending only that hostname', () => {
+      from('https://inlaytrace.com/docs/intro/?q=secret#x')
+      mod.start(tools)
+      expect(sent).toEqual([{ project: 'inlay', event: 'pageview', route: '/app/*', visit: true, ref: 'inlaytrace.com' }])
+    })
+
+    it('is not a visit from a page inside base, with or without its trailing slash', async () => {
+      for (const base of ['/app/', '/app']) {
+        from('https://inlaytrace.com/app/editor')
+        sent = []
+        mod = await fresh()
+        mod.start({ ...opts, base })
+        expect(sent).toEqual([{ project: 'inlay', event: 'pageview', route: '/app/*' }])
+      }
+    })
+
+    it('does not match a sibling path that only starts with the same letters', () => {
+      from('https://inlaytrace.com/apples/')
+      mod.start(tools)
+      expect(sent[0]).toMatchObject({ visit: true, ref: 'inlaytrace.com' })
+    })
+
+    it('still counts another site and no referrer as visits', async () => {
+      mod.start(tools)
+      expect(sent[0]).toMatchObject({ visit: true, ref: 'www.google.com' })
+      from('')
+      sent = []
+      mod = await fresh()
+      mod.start(tools)
+      expect(sent[0]).toMatchObject({ visit: true, ref: '' })
+    })
+
+    it('watches for an engaged visit on that arrival', () => {
+      from('https://inlaytrace.com/')
+      mod.start(tools)
+      vi.advanceTimersByTime(10_000)
+      expect(sent[sent.length - 1]).toEqual({ project: 'inlay', event: 'human' })
+    })
+
+    it('"/" keeps the default: the same host is never a visit', () => {
+      from('https://inlaytrace.com/docs/')
+      mod.start({ ...opts, base: '/' })
+      expect(sent).toEqual([{ project: 'inlay', event: 'pageview', route: '/app/*' }])
+    })
+  })
+
   it('says once in development why it is not counting', async () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => {})
     mod.start({ ...opts, host: 'example.com' })

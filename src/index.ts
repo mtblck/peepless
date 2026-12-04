@@ -59,6 +59,14 @@ export interface PeeplessOptions {
    * nothing about a person, so there is nothing for GPC to opt out of, and honoring it undercounts.
    */
   respectGPC?: boolean
+  /**
+   * The path this app lives under when it shares its host with another, e.g. "/tools/tipjar/"
+   * beside a site at "/". A page reached from the same host but outside this path then counts
+   * as a visit (with that host as its referrer), as one from another site would. Default "/":
+   * only another host's referrer makes a visit. Needs the browser's default Referrer-Policy (or
+   * any that sends the path on same-origin links); under `origin` every page would look like an arrival.
+   */
+  base?: string
 }
 
 /** What `start` returns. `E` narrows `track` to the project's own event names. */
@@ -160,6 +168,8 @@ export function start<E extends string = string>(opts: PeeplessOptions): Peeples
     onVisibility()
   }
 
+  // "/app" and "/app/" are the same base; "/" (the default) holds every path on the host.
+  const base = (opts.base ?? '/').replace(/\/*$/, '/')
   let arrival = true
   const view = () => {
     const body: Omit<Beacon, 'project'> = { event: 'pageview' }
@@ -167,12 +177,15 @@ export function start<E extends string = string>(opts: PeeplessOptions): Peeples
     if (arrival) {
       arrival = false
       let ref = ''
+      let inside = true
       try {
-        ref = document.referrer ? new URL(document.referrer).hostname : ''
+        const from = new URL(document.referrer)
+        ref = from.hostname
+        inside = `${from.pathname}/`.startsWith(base)
       } catch {
-        /* an odd referrer counts as none */
+        /* no referrer, or an odd one: counts as none */
       }
-      if (ref !== location.hostname) {
+      if (ref !== location.hostname || !inside) {
         body.visit = true
         body.ref = ref
         const q = new URLSearchParams(location.search)

@@ -35,7 +35,8 @@ referring hostname, after a leading `www.` is dropped. The built-in list (`SOURC
 `search`, `ai`, `reddit`, `x`, `linkedin`, `github`, `hn`, `producthunt`, `bluesky`, `facebook`
 and `youtube`. Two more are always possible:
 
-- `from:direct`: no referrer, a malformed one, or the site's own host.
+- `from:direct`: no referrer, a malformed one, or the site's own host (including, for a client with
+  `base`, another part of the same host).
 - `from:other`: a referrer that matches no source.
 
 A custom `sources` list should use keys of lowercase letters, digits and dashes.

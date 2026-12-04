@@ -8,7 +8,8 @@
  * Optional: data-host may list several hosts separated by spaces; data-endpoint
  * (default /api/peepless); data-ignore-param (default peepless-ignore); data-debug
  * (present: log instead of sending); data-campaigns (space-separated tags); data-respect-gpc
- * (present: send nothing under Global Privacy Control).
+ * (present: send nothing under Global Privacy Control); data-base (the path this app lives under,
+ * when it shares its host with another site).
  *
  * Then `window.peepless.track('copied')` from anywhere on the page, and
  * `window.peepless.optOut()`, `optIn()` and `isOptedOut()` for a privacy page.
@@ -34,6 +35,7 @@ if (d?.project && d.host) {
     debug: d.debug !== undefined,
     campaigns: list(d.campaigns),
     respectGPC: d.respectGpc !== undefined,
+    base: d.base || undefined,
   })
 }
 window.peepless = { track, optOut, optIn, isOptedOut }
