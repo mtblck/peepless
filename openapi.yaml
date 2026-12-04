@@ -1,15 +1,16 @@
 openapi: 3.1.0
 info:
   title: peepless
-  version: 0.2.0
+  version: 0.3.0
   summary: The HTTP side of peepless, privacy-first daily counts.
   description: |
     The beacon endpoint that `createHandler` from `peepless/server` serves, and that the
-    `peepless` browser client posts to.
+    `peepless` browser client posts to; and the stats endpoint that `createStatsHandler`
+    serves, for reading the numbers back.
 
     This file is the contract for everything that crosses the network. A test in
     `npm run check` (`src/openapi.test.ts`) sends every request example below to
-    `createHandler` and checks the answer, so it can't drift from the code.
+    the handlers and checks the answer, so it can't drift from the code.
 
     From 1.0, fields are only ever added: a server ignores fields it doesn't know, and a
     client never requires a newer server.
@@ -24,6 +25,8 @@ servers:
 tags:
   - name: beacon
     description: Counting, from the browser.
+  - name: stats
+    description: Reading the numbers back, from a server.
 paths:
   /api/peepless:
     description: |
@@ -206,7 +209,141 @@ paths:
               $ref: '#/components/headers/AllowOrigin'
             Access-Control-Allow-Methods:
               schema: { type: string, const: POST }
+  /api/peepless/stats:
+    description: |
+      Any method other than GET answers 405 with `Allow: GET`. Serve this on its own path, never
+      the beacon's. It has no CORS headers: it is for a server (yours, a stats page's, a dashboard's),
+      and its token never goes to a browser.
+    get:
+      tags: [stats]
+      operationId: getStats
+      summary: A project's numbers for a range of UTC days.
+      description: |
+        Reads the project's daily totals through the store's `read` and answers them as a
+        `Summary`, the same object `summarize` returns, with the project and range added.
+
+        A wrong token and a missing one get the same 401, checked before anything else, so a
+        caller without the token learns nothing about which projects exist.
+      security:
+        - statsToken: []
+      parameters:
+        - name: project
+          in: query
+          required: true
+          schema: { type: string, pattern: '^[a-z0-9][a-z0-9-]{0,63}$' }
+          example: my-app
+        - name: since
+          in: query
+          description: The first UTC day, inclusive. Default 29 days before `until`.
+          schema: { type: string, format: date }
+          example: '2026-12-01'
+        - name: until
+          in: query
+          description: The last UTC day, inclusive. Default today (UTC). At most 366 days after `since`.
+          schema: { type: string, format: date }
+          example: '2026-12-03'
+      x-example-config:
+        description: The handler options and stored counts every example below is replayed against.
+        token: an-example-token-of-some-length
+        rows:
+          my-app:
+            - { day: '2026-12-01', counter: pageview, count: 10 }
+            - { day: '2026-12-01', counter: visit, count: 4 }
+            - { day: '2026-12-01', counter: human, count: 3 }
+            - { day: '2026-12-01', counter: 'from:search', count: 3 }
+            - { day: '2026-12-01', counter: 'from:direct', count: 1 }
+            - { day: '2026-12-01', counter: 'country:de', count: 3 }
+            - { day: '2026-12-01', counter: 'country:xx', count: 1 }
+            - { day: '2026-12-01', counter: 'page:/blog/*', count: 6 }
+            - { day: '2026-12-01', counter: 'page:other', count: 4 }
+            - { day: '2026-12-01', counter: exported, count: 2 }
+            - { day: '2026-12-03', counter: pageview, count: 2 }
+            - { day: '2026-12-03', counter: visit, count: 1 }
+            - { day: '2026-12-03', counter: 'from:direct', count: 1 }
+            - { day: '2026-12-03', counter: 'country:de', count: 1 }
+      x-examples:
+        # Replayed by src/openapi.test.ts. A 200 must answer exactly the 200 response's example.
+        ok:
+          summary: Three days of numbers
+          query: '?project=my-app&since=2026-12-01&until=2026-12-03'
+          headers: { authorization: Bearer an-example-token-of-some-length }
+          expect: { status: 200 }
+        no-token:
+          summary: No token
+          query: '?project=my-app'
+          expect: { status: 401 }
+        wrong-token:
+          summary: A wrong token, answered the same way as none
+          query: '?project=my-app'
+          headers: { authorization: Bearer not-the-token-at-all }
+          expect: { status: 401 }
+        bad-range:
+          summary: A range over 366 days
+          query: '?project=my-app&since=2025-01-01&until=2026-12-01'
+          headers: { authorization: Bearer an-example-token-of-some-length }
+          expect: { status: 400 }
+        store-down:
+          summary: The database refused the read
+          query: '?project=my-app'
+          headers: { authorization: Bearer an-example-token-of-some-length }
+          store: failing
+          expect: { status: 500 }
+        no-token-set:
+          summary: The server was given no token, so stats are off
+          query: '?project=my-app'
+          token: ''
+          expect: { status: 503 }
+      responses:
+        '200':
+          description: The numbers.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Stats' }
+              example:
+                project: my-app
+                since: '2026-12-01'
+                until: '2026-12-03'
+                pageviews: 12
+                visits: 5
+                humans: 3
+                sources: { direct: 2, search: 3 }
+                campaigns: {}
+                countries: { de: 4, xx: 1 }
+                pages: { /blog/*: 6, other: 4 }
+                events: { exported: 2 }
+                days:
+                  - { day: '2026-12-01', pageviews: 10, visits: 4, humans: 3 }
+                  - { day: '2026-12-02', pageviews: 0, visits: 0, humans: 0 }
+                  - { day: '2026-12-03', pageviews: 2, visits: 1, humans: 0 }
+        '400':
+          description: No valid `project`, or a range that isn't two UTC days in order and at most 366 days long.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: The token is missing or wrong.
+          headers:
+            WWW-Authenticate:
+              schema: { type: string, const: Bearer }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500':
+          description: The store failed. The details go to the server's log, never into the answer.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: The server has no token of at least 16 characters, so stats are off.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 components:
+  securitySchemes:
+    statsToken:
+      type: http
+      scheme: bearer
+      description: The `token` given to `createStatsHandler`. A long random secret, never the database key.
   headers:
     AllowOrigin:
       description: The request's `Origin`, echoed back once it has been checked.
@@ -249,6 +386,45 @@ components:
             or `/_other` for none. Never the path itself. One the server doesn't list counts as `page:other`.
           examples: [/blog/*, /_other]
       additionalProperties: true
+    Stats:
+      description: A `Summary` (what `summarize` returns), with the project and range it covers.
+      allOf:
+        - type: object
+          required: [project, since, until]
+          properties:
+            project: { type: string }
+            since: { type: string, format: date }
+            until: { type: string, format: date }
+        - $ref: '#/components/schemas/Summary'
+    Summary:
+      type: object
+      description: |
+        Totals for the range, built from counter names (`docs/counters.md`). Each map is
+        ordered largest first.
+      required: [pageviews, visits, humans, sources, campaigns, countries, pages, events, days]
+      properties:
+        pageviews: { type: integer, minimum: 0 }
+        visits: { type: integer, minimum: 0 }
+        humans: { type: integer, minimum: 0, description: 'Engaged visits: a real input, or 10 seconds on screen.' }
+        sources: { $ref: '#/components/schemas/Counts', description: '`from:*`, by source key.' }
+        campaigns: { $ref: '#/components/schemas/Counts', description: '`via:*`, by campaign tag. Empty until campaign tags arrive.' }
+        countries: { $ref: '#/components/schemas/Counts', description: '`country:*`, by lowercase country code; `xx` is unknown.' }
+        pages: { $ref: '#/components/schemas/Counts', description: '`page:*`, by route pattern, or `other`.' }
+        events: { $ref: '#/components/schemas/Counts', description: "The project's own events." }
+        days:
+          type: array
+          description: Every day in the range, oldest first, zeros included.
+          items:
+            type: object
+            required: [day, pageviews, visits, humans]
+            properties:
+              day: { type: string, format: date }
+              pageviews: { type: integer, minimum: 0 }
+              visits: { type: integer, minimum: 0 }
+              humans: { type: integer, minimum: 0 }
+    Counts:
+      type: object
+      additionalProperties: { type: integer, minimum: 0 }
     Error:
       type: object
       required: [error]

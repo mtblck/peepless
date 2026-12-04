@@ -4,7 +4,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest'
 import { parse } from 'yaml'
 import openapi from '../openapi.yaml?raw'
 import type { Beacon } from './internal/wire'
-import { createHandler, memoryStore, type HandlerOptions, type Store } from './server'
+import { createHandler, createStatsHandler, memoryStore, type CountRow, type HandlerOptions, type ReadableStore, type Store } from './server'
 
 interface Example {
   summary: string
@@ -71,5 +71,51 @@ describe('openapi.yaml', () => {
     const fields = ['event', 'project', 'ref', 'route', 'visit'] as const
     expect(Object.keys(spec.components.schemas.Beacon.properties).sort()).toEqual(fields)
     expectTypeOf<(typeof fields)[number]>().toEqualTypeOf<keyof Beacon>()
+  })
+})
+
+describe('openapi.yaml: stats', () => {
+  interface StatsExample {
+    summary: string
+    query: string
+    headers?: Record<string, string>
+    store?: 'failing'
+    token?: string
+    expect: { status: number }
+  }
+  const op = spec.paths['/api/peepless/stats'].get
+  const cfg = op['x-example-config'] as { token: string; rows: Record<string, CountRow[]> }
+  const stats = Object.entries(op['x-examples'] as Record<string, StatsExample>)
+  const seeded: ReadableStore = {
+    add: async () => {},
+    read: async (project, since, until) => (cfg.rows[project] ?? []).filter((r) => r.day >= since && r.day <= until),
+  }
+  const failing: ReadableStore = { ...seeded, read: () => Promise.reject(new Error('down')) }
+
+  it.each(stats)('example "%s" answers as documented', async (_name, ex) => {
+    const handler = createStatsHandler({ store: ex.store === 'failing' ? failing : seeded, token: ex.token ?? cfg.token })
+    const res = await handler(new Request(`https://example.com/api/peepless/stats${ex.query}`, { headers: ex.headers }))
+    expect(res.status).toBe(ex.expect.status)
+    const body = await res.json()
+    if (res.status === 200) expect(body).toEqual(op.responses['200'].content['application/json'].example)
+    else expect(body).toMatchObject({ error: expect.any(String) })
+    if (res.status === 401) expect(res.headers.get('www-authenticate')).toBe('Bearer')
+  })
+
+  it('has an example for every documented status', () => {
+    const documented = Object.keys(op.responses).map(Number).sort()
+    expect([...new Set(stats.map(([, ex]) => ex.expect.status))].sort()).toEqual(documented)
+  })
+
+  it('documents every field summarize returns', () => {
+    const summary = spec.components.schemas.Summary
+    expect(Object.keys(summary.properties).sort()).toEqual(Object.keys(op.responses['200'].content['application/json'].example).filter((k) => !['project', 'since', 'until'].includes(k)).sort())
+    expect(summary.required.sort()).toEqual(Object.keys(summary.properties).sort())
+  })
+
+  it('answers 405 to other methods, as the path says', async () => {
+    const res = await createStatsHandler({ store: seeded, token: cfg.token })(new Request('https://example.com/api/peepless/stats', { method: 'POST' }))
+    expect(res.status).toBe(405)
+    expect(res.headers.get('allow')).toBe('GET')
   })
 })
