@@ -32,6 +32,7 @@ async function sendDemo(e?: Event) {
   if (why) {
     wire.textContent = `Nothing on the wire.\nThe client stopped before sending:\nreason: "${why}"`
     rst.textContent = '—'
+    rst.classList.remove('bad')
     rmsg.textContent = 'No request, so no response.'
     $('#becomes').innerHTML = '<span class="muted">No lines.</span>'
     $('#forgot').innerHTML = '<span class="muted">Nothing was sent to forget.</span>'

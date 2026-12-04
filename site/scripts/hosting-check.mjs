@@ -31,6 +31,7 @@ const walk = (d) => {
   }
 }
 if (existsSync(out)) walk(out)
+if (existsSync(join(site, 'dist/404.html'))) pages.push(join(site, 'dist/404.html'))
 for (const p of pages) {
   const html = readFileSync(p, 'utf8')
   const rel = p.slice(site.length + 1)
@@ -41,7 +42,7 @@ for (const p of pages) {
   }
   check(!/https:\/\/fonts\.(googleapis|gstatic)\.com/.test(html), `${rel}: fonts must be self-hosted`)
 }
-check(pages.length >= 12, `expected at least 12 pages, built ${pages.length}`)
+check(pages.length >= 13, `expected at least 13 pages with dist/404.html, built ${pages.length}`)
 
 if (fail.length) {
   console.error(`hosting:check failed:\n- ${fail.join('\n- ')}`)

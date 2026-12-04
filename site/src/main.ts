@@ -31,7 +31,8 @@ document.addEventListener('click', async (e) => {
   const b = (e.target as Element).closest<HTMLElement>('[data-copy],[data-copy-from]')
   if (!b) return
   const text = b.dataset.copy ?? $('#' + b.dataset.copyFrom).textContent!.trim()
-  const old = b.textContent
+  const label = (b.dataset.label ??= b.textContent ?? '')
+  clearTimeout(Number(b.dataset.timer))
   try {
     await navigator.clipboard.writeText(text)
     b.textContent = 'Copied'
@@ -39,10 +40,12 @@ document.addEventListener('click', async (e) => {
     b.textContent = 'Select and copy'
   }
   b.classList.add('done')
-  setTimeout(() => {
-    b.textContent = old
-    b.classList.remove('done')
-  }, 1600)
+  b.dataset.timer = String(
+    setTimeout(() => {
+      b.textContent = label
+      b.classList.remove('done')
+    }, 1600),
+  )
 })
 
 // Tabs, with arrow keys between them.

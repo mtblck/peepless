@@ -53,8 +53,9 @@ const slug = (t: string) =>
 
 /** Links between the docs stay on the site; other repo paths go to GitHub. */
 function docHref(href: string): string {
-  const doc = DOCS.find((d) => d[1] === href.replace(/^\.\//, ''))
-  if (doc) return `${BASE}docs/${doc[0]}/`
+  const [path, hash] = href.split('#')
+  const doc = DOCS.find((d) => d[1] === path.replace(/^\.\//, ''))
+  if (doc) return `${BASE}docs/${doc[0]}/${hash ? `#${hash}` : ''}`
   if (href.startsWith('#') || /^[a-z]+:/i.test(href)) return href
   return `${GH}/blob/main/${href.replace(/^\.\//, '')}`
 }
@@ -97,6 +98,16 @@ function includes(body: string): string {
       lines = lines.slice(a, b + 1)
     }
     return lines.map((l) => (/^\s*(\/\/|--)/.test(l) ? `<span class="c">${esc(l)}</span>` : esc(l))).join('\n')
+  })
+}
+
+/** <!--readme-quote heading="Your privacy page"--> becomes the first quote under that heading in README.md, so pasted text matches it. */
+function readmeQuotes(body: string): string {
+  return body.replace(/<!--readme-quote heading="([^"]+)"-->/g, (_m, heading: string) => {
+    const section = read('README.md').split(/^## /m).find((s) => s.startsWith(heading + '\n'))
+    const quote = section?.split('\n').filter((l) => l.startsWith('> ')).map((l) => l.slice(2)).join(' ')
+    if (!quote) throw new Error(`pages: README.md has no quote under "## ${heading}"`)
+    return new Marked().parseInline(quote) as string
   })
 }
 
@@ -217,7 +228,7 @@ function page(html: string, filename: string): string {
       of = String(FOLIOS.length)
     }
   }
-  body = includes(body).replace('<!--sources-->', sourceRows())
+  body = readmeQuotes(includes(body)).replace('<!--sources-->', sourceRows())
   const url = ORIGIN + path
   const main = relative(dirname(filename), resolve(SITE, 'src/main.ts')).split('\\').join('/')
   return `<!doctype html>

@@ -19,10 +19,12 @@ npm run verify     # every page in Chromium with the production CSP, two widths,
   its sections). `build/pages.ts` is a small Vite plugin that wraps it in the shared head, header and
   footer. Every page is a real file at its real path, so it works without JavaScript and needs no
   SPA fallback.
-- **Nothing is copied from the repo by hand.** At build time the plugin renders `README.md`,
-  `llms.txt`, `CHANGELOG.md` and `SECURITY.md` into `/docs/*/`, includes the starter files and the
-  table from `schema.sql` verbatim, inlines the logo from `brand/`, and builds the `from:` table from
-  the handler's own `SOURCES`. A change to any of those shows up on the next deploy.
+- **What can be read from the repo is.** At build time the plugin renders `README.md`, `llms.txt`,
+  `CHANGELOG.md` and `SECURITY.md` into `/docs/*/`, includes the starter files and the table from
+  `schema.sql` verbatim, takes the AI prompt and the privacy paragraph from the README, inlines the
+  logo from `brand/`, and builds the `from:` table from the handler's own `SOURCES`. A change to any
+  of those shows up on the next deploy. The reference and the counter grammar are still written by
+  hand: from 0.2 they come from `openapi.yaml`, `docs/counters.md` and the package's types.
 - **The demo runs the real handler.** `src/handler.ts` imports `createHandler` from `../src/server.ts`
   and calls it with a request object built in the page, against a store that only reports what it was
   asked to add. The status codes, counters and bot filter on the demo and home pages are the

@@ -29,7 +29,7 @@ Content-Type: text/plain;charset=UTF-8
    <thead><tr><th>Status</th><th>When</th><th>Body</th></tr></thead>
    <tbody>
     <tr><td data-l="Status"><span class="st ok">204</span></td><td data-l="When">Counted. Also a bot that was dropped, or a beacon over the rate limit: the reply is the same, so a bot learns nothing.</td><td data-l="Body" class="muted">None</td></tr>
-    <tr><td data-l="Status"><span class="st no">400</span></td><td data-l="When">Not a JSON object, or an event the project doesn't list</td><td data-l="Body" class="code">{"error":"no event by that name"}</td></tr>
+    <tr><td data-l="Status"><span class="st no">400</span></td><td data-l="When">Not a JSON object; or an event the project doesn't list</td><td data-l="Body" class="code">{"error":"send {\"project\", \"event\"} as JSON"}<br>{"error":"no event by that name"}</td></tr>
     <tr><td data-l="Status"><span class="st no">403</span></td><td data-l="When">The <code>Origin</code> isn't one of the project's origins</td><td data-l="Body" class="code">{"error":"wrong origin"}</td></tr>
     <tr><td data-l="Status"><span class="st no">404</span></td><td data-l="When">No project by that name</td><td data-l="Body" class="code">{"error":"no such project"}</td></tr>
     <tr><td data-l="Status"><span class="st no">405</span></td><td data-l="When">Any method but <code>POST</code> or <code>OPTIONS</code>; sends <code>Allow: POST, OPTIONS</code></td><td data-l="Body" class="muted">None</td></tr>

@@ -1,5 +1,5 @@
 // The stats folio, on sample data until the site counts itself with the read API (0.3).
-// Seeded, so the page is the same on every load.
+// Seeded: the shape is the same on every load, over the 30 UTC days ending today.
 import { $, esc, fmt } from './lib'
 
 let seed = 7
@@ -23,6 +23,8 @@ for (let i = 0; i < 30; i++) {
 const label = (day: string, year = false) =>
   new Date(day + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' })
 $('#range').textContent = `${label(days[0].day)} to ${label(days[29].day, true)}`
+$('#since').textContent = days[0].day
+$('#until').textContent = days[29].day
 
 const T = { pv: 0, vi: 0, hu: 0 }
 for (const d of days) {

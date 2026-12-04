@@ -14,7 +14,7 @@ const shots = resolve(site, 'verify-shots')
 mkdirSync(shots, { recursive: true })
 
 let server
-let base = process.argv[2]
+let base = process.argv[2]?.replace(/\/?$/, '/')
 if (!base) {
   server = await preview({ root: site, configFile: resolve(site, 'vite.config.ts'), preview: { port: 4321, strictPort: false } })
   base = server.resolvedUrls.local[0].replace(/\/$/, '')
@@ -41,7 +41,8 @@ for (const scheme of ['light', 'dark']) {
       where = `${scheme} ${name} /${p}`
       const res = await page.goto(base + p, { waitUntil: 'networkidle' })
       if (!res?.ok()) problems.push(`${where}: HTTP ${res?.status()}`)
-      if (p === '') await page.waitForTimeout(5200) // let the first slip get posted and shredded
+      // Let the first slip get posted and shredded before measuring: the button comes back when it's done.
+      if (p === '') await page.waitForFunction(() => document.querySelector('#postBtn') && !document.querySelector('#postBtn').disabled && document.querySelector('.stamp.in'), null, { timeout: 15000 })
       const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
       if (wide) problems.push(`${where}: scrolls sideways`)
       if (scheme === 'light' || p === '' || p === 'stats/')
