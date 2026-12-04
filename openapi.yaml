@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: peepless
-  version: 1.0.0-rc.1
+  version: 1.0.0-rc.2
   summary: The HTTP side of peepless, privacy-first daily counts.
   description: |
     The beacon endpoint that `createHandler` from `peepless/server` serves, and that the
