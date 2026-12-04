@@ -85,7 +85,10 @@ jobs:
       # Trusted publishing needs npm 11.5.1 or newer.
       - run: npm install -g npm@11.21.1 && npm --version
       - name: Publish peepless@${{ needs.build.outputs.version }}
-        run: npm publish "peepless-${{ needs.build.outputs.version }}.tgz" --access public
+        # A prerelease (1.0.0-rc.1) goes under "next", so `npm install peepless` keeps getting the last release.
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: npm publish "peepless-$VERSION.tgz" --access public --tag "$(case "$VERSION" in *-*) echo next;; *) echo latest;; esac)"
       - name: Tag it
         run: |
           git tag "v${{ needs.build.outputs.version }}"

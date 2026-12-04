@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0-rc.1
+
+The release candidate for 1.0, on npm under the `next` tag (`npm install peepless@next`). It runs on
+real apps for two weeks; if nothing needs to break, it becomes 1.0.0 unchanged. No code changes from 0.5.0.
+
+- `docs/semver.md`: what 1.0 promises for the exports, the beacon, the counter names, the tables and the
+  bot and source lists.
+- `docs/migrating.md`: every breaking change since 0.1, in one place.
+- Prereleases publish under `next`, so `npm install peepless` keeps getting the last release.
+
 ## 0.5.0
 
 0.5 is the site: [mattblack.space/tools/peepless](https://mattblack.space/tools/peepless/). Nothing in the
