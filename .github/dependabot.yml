@@ -1,16 +1,16 @@
-# Dev dependencies only: the published package has none. Grouped weekly so updates come as one PR each.
+# Dev dependencies only: the published package has none. Minor and patch updates are grouped weekly; majors come as their own PRs.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule: { interval: weekly }
     groups:
-      dev: { patterns: ['*'] }
+      dev: { patterns: ['*'], update-types: [minor, patch] }
   - package-ecosystem: npm
     directory: /site
     schedule: { interval: weekly }
     groups:
-      site: { patterns: ['*'] }
+      site: { patterns: ['*'], update-types: [minor, patch] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

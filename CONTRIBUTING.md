@@ -20,7 +20,7 @@ npm test             # unit tests, the store contract on PGlite and Miniflare, t
 npm run check        # what CI runs: typecheck, tests, build, the 2 KB budget, smoke tests, pack
 ```
 
-The site is its own package in `site/`: `cd site && npm install && npm run build && npm run verify`.
+The site is its own package in `site/`: `cd site && npx npm@11 install && npm run build && npm run verify`.
 
 ## What a pull request needs
 
@@ -33,7 +33,7 @@ The site is its own package in `site/`: `cd site && npm install && npm run build
 - No new runtime dependencies. The client and the server have none.
 
 Contracts are checked, not just written: if you change the beacon, update `openapi.yaml` and its
-examples; if you change a counter name, it's a breaking change (see `docs/counters.md`).
+examples; if you change a counter name, it's a breaking change (see `docs/semver.md` and `docs/counters.md`).
 
 ## Releases
 
