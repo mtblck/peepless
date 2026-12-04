@@ -12,9 +12,12 @@ async function fresh(): Promise<Mod> {
   return import('./index')
 }
 
+let urls: string[]
+
 beforeEach(async () => {
   sent = []
-  Object.defineProperty(navigator, 'sendBeacon', { configurable: true, value: (_url: string, body: string) => (sent.push(JSON.parse(body)), true) })
+  urls = []
+  Object.defineProperty(navigator, 'sendBeacon', { configurable: true, value: (url: string, body: string) => (urls.push(url), sent.push(JSON.parse(body)), true) })
   Object.defineProperty(navigator, 'webdriver', { configurable: true, value: false })
   Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
   Object.defineProperty(document, 'referrer', { configurable: true, value: 'https://www.google.com/search?q=svg' })
@@ -49,6 +52,21 @@ describe('start', () => {
     expect(sent).toEqual([{ project: 'inlay', event: 'pageview', route: '/app/*', visit: true, ref: 'www.google.com' }])
   })
 
+  it('sends to /api/peepless unless told otherwise', async () => {
+    mod.start(opts)
+    mod = await fresh()
+    mod.start({ ...opts, endpoint: 'https://abc.supabase.co/functions/v1/peepless' })
+    expect(urls).toEqual(['/api/peepless', 'https://abc.supabase.co/functions/v1/peepless'])
+  })
+
+  it('starts once: a second call counts nothing twice', () => {
+    const a = mod.start(opts)
+    const b = mod.start(opts)
+    expect(b).toBe(a)
+    history.pushState(null, '', '/docs/batch/')
+    expect(sent.filter((s) => s.event === 'pageview')).toHaveLength(2)
+  })
+
   it('counts client-side navigations as page views, not visits', () => {
     mod.start(opts)
     history.pushState(null, '', '/docs/batch/')
@@ -60,6 +78,13 @@ describe('start', () => {
     Object.defineProperty(document, 'referrer', { configurable: true, value: 'https://inlaytrace.com/' })
     mod.start(opts)
     expect(sent).toEqual([{ project: 'inlay', event: 'pageview', route: '/app/*' }])
+  })
+
+  it('says once in development why it is not counting', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    mod.start({ ...opts, host: 'example.com' })
+    expect(info).not.toHaveBeenCalled() // inlaytrace.com is not localhost: stay quiet
+    info.mockRestore()
   })
 
   it('sends nothing off the live site', () => {
@@ -87,8 +112,8 @@ describe('start', () => {
 })
 
 describe('opting out', () => {
-  it('?mb-ignore remembers this device, leaves the address bar clean and stops every count', () => {
-    history.replaceState(null, '', '/app/?mb-ignore#top')
+  it('?peepless-ignore remembers this device, leaves the address bar clean and stops every count', () => {
+    history.replaceState(null, '', '/app/?peepless-ignore#top')
     mod.start(opts)
     expect(location.pathname + location.search + location.hash).toBe('/app/#top')
     expect(mod.ignored()).toBe(true)
@@ -96,12 +121,19 @@ describe('opting out', () => {
     expect(sent).toEqual([])
   })
 
-  it('?mb-ignore=off counts this device again', async () => {
-    localStorage.setItem('tallyjar:ignore', '1')
-    history.replaceState(null, '', '/app/?mb-ignore=off')
+  it('?peepless-ignore=off counts this device again', async () => {
+    localStorage.setItem('peepless:ignore', '1')
+    history.replaceState(null, '', '/app/?peepless-ignore=off')
     mod.start(opts)
     expect(mod.ignored()).toBe(false)
     expect(sent).toHaveLength(1)
+  })
+
+  it('takes its own parameter name, and leaves the default one alone then', () => {
+    history.replaceState(null, '', '/app/?mb-ignore')
+    mod.start({ ...opts, ignoreParam: 'mb-ignore' })
+    expect(location.search).toBe('')
+    expect(mod.ignored()).toBe(true)
   })
 })
 

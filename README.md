@@ -1,69 +1,185 @@
-# tallyjar
+# peepless
 
-Cookieless, privacy-first usage counts for a small web app: page views, visits
-and where they came from, engaged visits, and named "used it" events. About
-1.4 KB gzipped, no dependencies.
+Privacy-first analytics for your vibe-coded app. Analytics that doesn't peep.
 
-It sends a tiny JSON beacon to a same-origin path that your host rewrites to a
-counter which keeps **daily totals only**: no cookie, no id, no IP address, no
-URL and no user agent is stored. It was written for the counter behind
-[mattblack.space](https://mattblack.space) (`docs/events.md` in
-[mtblck/dashboard](https://github.com/mtblck/dashboard)); the wire format is
-small enough to point at your own.
+Peepless counts what you actually want to know (how many people came, where
+from, which countries, and whether they used the thing) and keeps **daily
+totals only**. There's no cookie, no visitor ID and no session. It never
+stores an IP address, a URL or a user agent. Since there's nothing about any
+one person to leak, there's no cookie banner to show either.
 
-## What it sends
+- **About 1.4 KB** in the browser, with no dependencies.
+- **Real people, not bots.** Automated browsers send nothing. Crawlers and
+  link previewers are dropped on the server. A separate `human` count only
+  includes visits with a real tap, key press or 10 seconds on screen.
+- **Your database, your numbers.** The counter is one web-standard handler
+  that runs on Next.js, Vercel, Netlify, Cloudflare, Deno or a Supabase Edge
+  Function. It writes to a single Supabase table, or anywhere you like.
+- **Works under a strict CSP** (`script-src 'self'`), which breaks most
+  analytics snippets.
 
-| When | Body |
-| --- | --- |
-| Every page view, including client-side navigations | `{ project, event: "pageview", route? }` |
-| The first page of a visit from another site (or none) | adds `visit: true, ref: "<referrer hostname or empty>"` |
-| Once per visit, on the first real tap, click, key or wheel, or after 10 s on screen | `{ project, event: "human" }` |
-| `track("copied")` | `{ project, event: "copied" }` |
+It's for small apps and side projects that want to know "is anyone using
+this?". It isn't meant for billing, ad attribution or following a user around.
+Counts are best effort: an ad blocker can stop the beacon, and someone who
+fakes the `Origin` header from a script can add counts, up to the rate limit.
 
-`route` is the page-type **pattern** the path matches (`/docs/*`), never the
-path, and `/_other` when none does.
+## Ask your AI to add it
 
-Nothing is sent when the page isn't on your live hostname (localhost and
-preview deployments), in automated browsers (`navigator.webdriver`: Playwright,
-Puppeteer, Selenium), while a page is prerendered and not yet shown, or on a
-device opted out with `?mb-ignore` (any page, once; `?mb-ignore=off` undoes it).
-The opt-out lives in that site's local storage and is never sent.
+Paste this into Lovable, Bolt, Cursor, Claude Code or similar:
 
-## Use it in a bundled app
+> Add privacy-first analytics with the `peepless` npm package. Follow
+> https://unpkg.com/peepless/llms.txt exactly. My site is
+> `https://example.com`. Count these actions: `signed_up`, `exported`.
 
-```js
-import { start, track } from 'tallyjar'
+[`llms.txt`](llms.txt) is the whole recipe, written for coding assistants. It
+covers which starter to use for your stack, where each file goes, and what not
+to change.
 
-start({ project: 'inlay', host: 'inlaytrace.com', routes: ['/', '/app/*', '/docs/*'] })
+## Set it up yourself
 
-// When the thing the app is for has finished, once per action:
-track('traced', file.name) // with a key: at most once per key per page load
-track('downloaded')
+### 1. Make the table
+
+In your Supabase project, open the SQL editor and run
+[`starters/supabase/schema.sql`](starters/supabase/schema.sql). It creates a
+`peepless.counts` table that the public API can't reach. Only your server can
+write to it, through the `peepless_add` function.
+
+### 2. Add the endpoint
+
+Pick the one that fits your app:
+
+- **Next.js** (on Vercel or anywhere else): copy
+  [`starters/nextjs/app/api/peepless/route.ts`](starters/nextjs/app/api/peepless/route.ts)
+  to `app/api/peepless/route.ts`. Then set `SUPABASE_URL` and
+  `SUPABASE_SERVICE_ROLE_KEY` as server-only environment variables.
+- **A Vite or React app on Supabase** (Lovable, Bolt): copy
+  [`starters/supabase/functions/peepless/index.ts`](starters/supabase/functions/peepless/index.ts)
+  to `supabase/functions/peepless/index.ts`. Deploy it with
+  `supabase functions deploy peepless --no-verify-jwt`. Supabase provides its
+  URL and key automatically.
+
+In either file, list your site's origin and the events it may count:
+
+```ts
+projects: {
+  'my-app': { origin: 'https://example.com', events: ['signed_up', 'exported'], routes: ['/', '/blog/*', '/app/*'] },
+},
 ```
 
-## Or drop it into a static site
+### 3. Start counting
 
-Copy `node_modules/tallyjar/dist/tallyjar.js` into `public/` and load it from
-your own origin, so `script-src 'self'` keeps working:
+```sh
+npm install peepless
+```
+
+```ts
+import { start, track } from 'peepless'
+
+start({
+  project: 'my-app',
+  host: 'example.com', // counts only here: not on localhost or preview URLs
+  routes: ['/', '/blog/*', '/app/*'], // optional: page types, never the real path
+  // endpoint: 'https://<ref>.supabase.co/functions/v1/peepless', // with the Edge Function
+})
+
+// Later, when someone finishes the thing your app is for:
+track('exported')
+track('signed_up', user.id) // with a key: at most once per key per page load (the key is never sent)
+```
+
+Call `start` once, as early as you can, such as in `main.tsx` or your root
+layout's client component. It counts the first page and every client-side
+navigation after it.
+
+**No bundler?** Copy `node_modules/peepless/dist/peepless.js` into your
+`public/` folder and load it from your own site:
 
 ```html
-<script src="/tallyjar.js" data-project="inlay" data-host="inlaytrace.com" data-routes="/ /app/* /docs/*" defer></script>
+<script src="/peepless.js" data-project="my-app" data-host="example.com" data-routes="/ /blog/* /app/*" defer></script>
 ```
 
-Then `window.tallyjar.track('copied')`.
+Then call `window.peepless.track('exported')`. Use `data-endpoint` if the
+endpoint isn't at `/api/peepless`.
 
-## The endpoint
+## What gets counted
 
-Rewrite `/_mb/events` (or pass `endpoint`) to the counter, before any SPA
-fallback. On Vercel:
+Each count is a +1 on today's (UTC) total for one name:
 
-```json
-{ "source": "/_mb/events", "destination": "https://mattblack.space/boards/api/events" }
+| Counter | When |
+| --- | --- |
+| `pageview` | Every page, including client-side navigations |
+| `visit` | The first page of a visit from another site, or from none |
+| `from:<source>` | On a visit: `search`, `ai`, `reddit`, `x`, `linkedin`, `github`, `hn`, `producthunt`, `bluesky`, `facebook`, `youtube`, `direct` or `other` |
+| `country:<cc>` | On a visit: the visitor's country (`country:us`), when your host provides it; otherwise `country:xx` |
+| `page:<pattern>` | The page-type pattern the path matched (`page:/blog/*`), or `page:other` |
+| `human` | Once per visit, on the first real tap, click, key press or wheel, or after 10 s on screen |
+| your events | Each `track()` of an event you listed |
+
+The browser sends the project name, the event, and on a visit the referrer's
+hostname and the route pattern. The server turns these into the counters
+above, then forgets them.
+
+The country comes from the header your host already sets (`x-vercel-ip-country`
+on Vercel, `cf-ipcountry` on Cloudflare, `cloudfront-viewer-country` on AWS).
+Peepless never looks up an IP address. Pass `country: () => null` to
+`createHandler` to count no countries.
+
+### Reading your numbers
+
+```sql
+select counter, sum(count) from peepless.counts
+where day > current_date - 30 group by counter order by 2 desc;
 ```
 
-`sendBeacon` with a string body is a `text/plain` POST, so there is no CORS
-preflight and navigation never cancels it. Counts are best effort: good for
-"is anyone using this?", not for billing.
+`human ÷ visit` is the share of visits by real, engaged people. Search and
+privacy bots that run JavaScript end up in `visit` but not in `human`.
+
+## What's never counted
+
+The client sends nothing in these cases:
+
+- **Off the live site:** localhost, preview deployments, or any host but
+  `host` or `www.host`.
+- **From automated browsers:** anything with `navigator.webdriver` set, such
+  as Playwright, Puppeteer or Selenium.
+- **Before a prerendered page is shown:** it waits until someone actually
+  sees it.
+- **From an opted-out device:** visit any page with `?peepless-ignore` once
+  (`?peepless-ignore=off` undoes it). This is handy for your own devices. The
+  choice is kept in that site's local storage and is never sent. You can
+  rename the parameter with `ignoreParam`.
+
+The server also drops anything with a bot, crawler, previewer or tool in its
+User-Agent. That check is the only thing the User-Agent is used for. An
+address is used only to rate-limit (60 per minute per project by default) and
+is held in memory for that minute.
+
+## Server API
+
+```ts
+import { createHandler, supabaseStore, memoryStore } from 'peepless/server'
+
+const handler = createHandler({
+  projects: { 'my-app': { origin: 'https://example.com', events: ['exported'], routes: ['/', '/blog/*'] } },
+  store: supabaseStore({ url, key }), // or memoryStore(), or your own { add(project, counters, day) }
+  perMinute: 60,
+  // country: (req) => req.headers.get('x-my-country'),
+})
+// handler(request: Request): Promise<Response>
+```
+
+The handler only accepts beacons from the project's own origin, and refuses
+any event you didn't list. A wrong setting throws when the handler is created,
+so a typo fails at deploy time instead of silently counting nothing.
+
+## Your privacy page
+
+Something like this is accurate:
+
+> We count visits with peepless, which keeps daily totals only: how many pages
+> were viewed, which sites and countries visits came from, and how many times
+> features were used. No cookies, identifiers, IP addresses or browsing history
+> are stored, and nothing is shared with anyone else.
 
 ## License
 

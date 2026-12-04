@@ -1,6 +1,7 @@
 /**
- * tallyjar: cookieless counts for Matt's apps, sent to the shared counter on
- * mattblack.space (mtblck/dashboard docs/events.md, ADR 0033).
+ * peepless: cookieless, privacy-first counts for a web app, sent to a counter
+ * that keeps daily totals only (`peepless/server`, or any endpoint that takes
+ * the same small JSON body).
  *
  * What leaves the browser, and only on the app's real hostname: the project's
  * slug, an event name, and for page views whether this is an arrival from
@@ -10,18 +11,24 @@
  *
  * Guards: nothing is sent from automated browsers (navigator.webdriver), from a
  * prerendered page nobody has seen yet, or from a device opted out with
- * `?mb-ignore` (undo with `?mb-ignore=off`).
+ * `?peepless-ignore` (undo with `?peepless-ignore=off`; the name is `ignoreParam`).
  */
 
-export interface TallyOptions {
-  /** The project's slug in the dashboard's projects.json, e.g. "inlay". */
+export interface PeeplessOptions {
+  /** The project's name as the counter knows it, e.g. "inlay": lowercase letters, digits and dashes. */
   project: string
   /** The production hostname, e.g. "inlaytrace.com" ("www." is allowed too). Anywhere else, nothing is sent. */
   host: string
-  /** The same-origin path rewritten to the counter. Default "/_mb/events". */
-  endpoint?: string
   /**
-   * Page-type patterns, as in projects.json `pageTypes`: "/" exact, "/docs/*" for
+   * Where the counts go. Default "/api/peepless", same-origin. A full URL (a Supabase
+   * Edge Function, say) works too: the beacon is a plain-text POST, so no CORS preflight,
+   * but a Content-Security-Policy must allow it in `connect-src`.
+   */
+  endpoint?: string
+  /** The query parameter that opts a device out (`?name`) or back in (`?name=off`). Default "peepless-ignore". */
+  ignoreParam?: string
+  /**
+   * Page-type patterns, the same list as the server's `routes`: "/" exact, "/docs/*" for
    * everything under /docs/, "/figures/[id]" for one dynamic segment. The first
    * match is sent; a path matching none is sent as "/_other". Leave out to send no route.
    */
@@ -30,17 +37,18 @@ export interface TallyOptions {
   engagedAfterMs?: number
 }
 
-export interface Tally {
-  /** Count a "used it" event, listed in projects.json. With `key`, at most once per key per page load. */
+export interface Peepless {
+  /** Count a "used it" event (one the counter lists for this project). With `key`, at most once per key per page load. */
   track(event: string, key?: string): void
 }
 
-const IGNORE_KEY = 'tallyjar:ignore'
-const HUMAN_KEY = 'tallyjar:human'
+const IGNORE_KEY = 'peepless:ignore'
+const HUMAN_KEY = 'peepless:human'
 const OTHER_ROUTE = '/_other'
 
-const noop: Tally = { track() {} }
-let current: Tally = noop
+const noop: Peepless = { track() {} }
+let current: Peepless = noop
+let started = false
 
 /** Read or write storage without ever throwing (private windows, blocked site data). */
 function storage(kind: 'localStorage' | 'sessionStorage'): Storage | null {
@@ -66,12 +74,15 @@ function set(s: Storage | null, k: string, v: string | null) {
   }
 }
 
-/** Reads `?mb-ignore` (and `=off`), remembers it on this device, and takes it out of the address bar. */
-export function readIgnoreParam(loc: Location = location): void {
+export const DEFAULT_ENDPOINT = '/api/peepless'
+export const DEFAULT_IGNORE_PARAM = 'peepless-ignore'
+
+/** Reads `?peepless-ignore` (and `=off`), remembers it on this device, and takes it out of the address bar. */
+export function readIgnoreParam(loc: Location = location, param = DEFAULT_IGNORE_PARAM): void {
   const url = new URL(loc.href)
-  if (!url.searchParams.has('mb-ignore')) return
-  set(storage('localStorage'), IGNORE_KEY, url.searchParams.get('mb-ignore') === 'off' ? null : '1')
-  url.searchParams.delete('mb-ignore')
+  if (!url.searchParams.has(param)) return
+  set(storage('localStorage'), IGNORE_KEY, url.searchParams.get(param) === 'off' ? null : '1')
+  url.searchParams.delete(param)
   try {
     history.replaceState(history.state, '', url.pathname + url.search + url.hash)
   } catch {
@@ -113,12 +124,20 @@ export function blocked(host: string): string | null {
  * Starts counting: a page view now (or once a prerendered page is shown) and on
  * every client-side navigation, and one engaged visit per arrival. Call once.
  */
-export function start(opts: TallyOptions): Tally {
+export function start(opts: PeeplessOptions): Peepless {
   if (typeof window === 'undefined') return noop
-  readIgnoreParam()
-  if (blocked(opts.host)) return (current = noop)
+  // A second call (React StrictMode, a hot reload, a stray import) would count every page twice.
+  if (started) return current
+  started = true
+  readIgnoreParam(location, opts.ignoreParam ?? DEFAULT_IGNORE_PARAM)
+  const why = blocked(opts.host)
+  if (why) {
+    // One line in development, so "nothing shows up" isn't a mystery; silent everywhere else.
+    if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) console.info(`peepless: not counting here (${why}); it counts only on ${opts.host}.`)
+    return (current = noop)
+  }
 
-  const endpoint = opts.endpoint ?? '/_mb/events'
+  const endpoint = opts.endpoint ?? DEFAULT_ENDPOINT
   const send = (body: Record<string, unknown>) => {
     // Checked per send, so opting out mid-session takes effect at once.
     if (ignored()) return
