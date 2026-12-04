@@ -184,3 +184,6 @@ Something like this is accurate:
 ## License
 
 MIT
+
+The code is MIT. The Peepless name and logos, and everything in `brand/`, are not; see
+[`brand/LICENSE`](brand/LICENSE) and [`brand/TRADEMARKS.md`](brand/TRADEMARKS.md).
