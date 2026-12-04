@@ -3,6 +3,8 @@ const BASE = '/tools/peepless/'
 
 export const COUNTED = {
   project: 'peepless-site',
+  /** The first UTC day the site counted itself; the stats page never reaches back past it. */
+  since: '2026-12-04',
   origin: 'https://mattblack.space',
   host: 'mattblack.space',
   endpoint: `${BASE}api/peepless/`,
