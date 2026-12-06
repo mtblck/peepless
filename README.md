@@ -11,9 +11,9 @@
 <p align="center">
   <a href="https://www.npmjs.com/package/peepless"><img src="https://img.shields.io/npm/v/peepless?color=C94A1A&label=npm" alt="npm version"></a>
   <a href="https://github.com/mtblck/peepless/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mtblck/peepless/ci.yml?branch=main&label=checks" alt="Checks"></a>
-  <img src="https://img.shields.io/badge/browser-under%202%20KB%20gzipped-1F5A45" alt="Under 2 KB gzipped">
-  <img src="https://img.shields.io/badge/dependencies-0-1F5A45" alt="Zero dependencies">
-  <a href="https://www.npmjs.com/package/peepless"><img src="https://img.shields.io/badge/npm-provenance-1F5A45" alt="Published with npm provenance"></a>
+  <a href="scripts/size.mjs"><img src="https://img.shields.io/badge/browser-under%202%20KB%20gzipped-1F5A45" alt="Under 2 KB gzipped, checked on every build"></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/dependencies-0-1F5A45" alt="Zero dependencies"></a>
+  <a href="https://www.npmjs.com/package/peepless#provenance"><img src="https://img.shields.io/badge/npm-provenance-1F5A45" alt="Published with npm provenance"></a>
   <a href="LICENSE"><img src="https://img.shields.io/npm/l/peepless?color=555" alt="MIT license"></a>
 </p>
 
@@ -22,7 +22,8 @@
   <a href="https://mattblack.space/tools/peepless/demo/">Live demo</a> ·
   <a href="https://mattblack.space/tools/peepless/reference/">Reference</a> ·
   <a href="https://mattblack.space/tools/peepless/stats/">Its own stats</a> ·
-  <a href="llms.txt">llms.txt</a>
+  <a href="llms.txt">llms.txt</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 ---
@@ -31,6 +32,12 @@
 # peepless
 
 Privacy-first analytics for your vibe-coded app. Analytics that doesn't peep.
+
+<!-- github-only -->
+<p align="center">
+  <a href="https://mattblack.space/tools/peepless/demo/"><img src="https://raw.githubusercontent.com/mtblck/peepless/main/.github/readme/hero.png" alt="The site's demo after one beacon: a page view from news.ycombinator.com in Germany is sent to peepless's real handler, which answers 204, adds pageview, visit, from:hn, country:de and page:/setup/ to the day, and forgets the referrer, Origin, User-Agent, address, country header and body" width="800"></a>
+</p>
+<!-- /github-only -->
 
 Peepless counts what you actually want to know (how many people came, where
 from, which countries, and whether they used the thing) and keeps **daily
@@ -66,6 +73,9 @@ covers which starter to use for your stack, where each file goes, and what not
 to change.
 
 ## Set it up yourself
+
+You need a database (Supabase, any Postgres, or Cloudflare D1) and a server
+route that runs on Node 20 or later, Deno, Bun or Cloudflare Workers.
 
 ### 1. Make the table
 
@@ -184,6 +194,10 @@ referrer on another host makes a visit.
 
 ## What gets counted
 
+<!-- github-only -->
+<img src="https://raw.githubusercontent.com/mtblck/peepless/main/.github/readme/counted.gif" alt="In the site's demo, a visit from news.ycombinator.com in Germany goes to the real handler and adds pageview, visit, from:hn, country:de and page:/setup/ to the day's totals, while the referrer, Origin, User-Agent and address are forgotten. A second visit from chatgpt.com in the US adds from:ai and country:us." width="800">
+<!-- /github-only -->
+
 Each count is a +1 on today's (UTC) total for one name:
 
 | Counter | When |
@@ -274,6 +288,10 @@ where day > current_date - 30 group by counter order by 2 desc;
 
 ## What's never counted
 
+<!-- github-only -->
+<img src="https://raw.githubusercontent.com/mtblck/peepless/main/.github/readme/never-counted.gif" alt="In the site's demo, a beacon from Slack's link previewer gets a 204 but adds nothing to the day. Then the page is set to run under Playwright, and the client sends nothing at all: the wire shows the reason, automated browser." width="800">
+<!-- /github-only -->
+
 The client sends nothing in these cases:
 
 - **Off the live site:** localhost, preview deployments, or any host but
@@ -351,6 +369,14 @@ Something like this is accurate:
 From 1.0, peepless follows semver, and [`docs/semver.md`](docs/semver.md) says what that covers: the
 exports, the beacon, the counter names and the tables. Coming from 0.x? [`docs/migrating.md`](docs/migrating.md)
 lists every breaking change since 0.1. Every release is in the [CHANGELOG](CHANGELOG.md).
+
+## Contributing
+
+Bug reports and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md)
+has the commands (`npx npm@11 install`, then `npm run check`) and what a pull
+request needs. To report a vulnerability, use
+[private reporting](https://github.com/mtblck/peepless/security/advisories/new),
+not an issue; see [SECURITY.md](SECURITY.md).
 
 ## License
 
