@@ -100,6 +100,8 @@ jobs:
       - name: Make the GitHub release
         # The notes are this version's CHANGELOG section. A prerelease is marked as one, so the
         # sidebar's "Latest" stays on the last full release. The tarball is the one npm got.
+        # If this step fails, npm and the tag are already done and a re-run publishes nothing:
+        # run the same gh release create by hand.
         env:
           VERSION: ${{ needs.build.outputs.version }}
           GH_TOKEN: ${{ github.token }}
