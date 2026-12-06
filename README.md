@@ -11,9 +11,9 @@
 <p align="center">
   <a href="https://www.npmjs.com/package/peepless"><img src="https://img.shields.io/npm/v/peepless?color=C94A1A&label=npm" alt="npm version"></a>
   <a href="https://github.com/mtblck/peepless/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mtblck/peepless/ci.yml?branch=main&label=checks" alt="Checks"></a>
-  <img src="https://img.shields.io/badge/browser-under%202%20KB%20gzipped-1F5A45" alt="Under 2 KB gzipped">
-  <img src="https://img.shields.io/badge/dependencies-0-1F5A45" alt="Zero dependencies">
-  <a href="https://www.npmjs.com/package/peepless"><img src="https://img.shields.io/badge/npm-provenance-1F5A45" alt="Published with npm provenance"></a>
+  <a href="scripts/size.mjs"><img src="https://img.shields.io/badge/browser-under%202%20KB%20gzipped-1F5A45" alt="Under 2 KB gzipped, checked on every build"></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/dependencies-0-1F5A45" alt="Zero dependencies"></a>
+  <a href="https://www.npmjs.com/package/peepless#provenance"><img src="https://img.shields.io/badge/npm-provenance-1F5A45" alt="Published with npm provenance"></a>
   <a href="LICENSE"><img src="https://img.shields.io/npm/l/peepless?color=555" alt="MIT license"></a>
 </p>
 

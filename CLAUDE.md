@@ -29,7 +29,7 @@ The site is in `site/`, its own package and Vercel project (see site/README.md):
 - **Contracts are checked, not just written:** `openapi.yaml` is the beacon's contract and `src/openapi.test.ts`
   replays its examples; `docs/counters.md` is the counter-name contract; `scripts/exports.txt` lists every public
   name (`npm run exports -- --update` after a deliberate change). Shared code lives in `src/internal/`, outside `exports`.
-- **Releases:** bump `version` in a PR; merging publishes via `release.yml` (npm trusted publishing, provenance).
+- **Releases:** bump `version` in a PR; merging publishes via `release.yml` (npm trusted publishing, provenance) and makes the GitHub release from the CHANGELOG.
   Its build job installs with scripts off and has no token; the publish job installs nothing and uploads that tarball.
 
 Commit as `mtblck <105079242+mtblck@users.noreply.github.com>`. Open PRs as drafts.

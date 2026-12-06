@@ -1,6 +1,6 @@
 # Contributing to peepless
 
-Thanks for helping. Peepless is small on purpose, so the bar for adding things is "does a small app
+Thanks for helping. By taking part you agree to the [code of conduct](CODE_OF_CONDUCT.md). Peepless is small on purpose, so the bar for adding things is "does a small app
 need this to know whether anyone uses it?", and the bar for privacy is fixed: nothing about one person
 is ever stored or sent.
 

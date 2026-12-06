@@ -1,7 +1,8 @@
 name: Release
 
 # Publishes to npm when "version" in package.json changes on main. Bumping it in a
-# merged PR is the approval; this run checks, publishes and tags vX.Y.Z.
+# merged PR is the approval; this run checks, publishes, tags vX.Y.Z and makes the
+# GitHub release from that version's CHANGELOG section.
 #
 # Auth is npm trusted publishing (OIDC): no npm token is stored, and because the
 # repo is public npm adds a provenance statement on its own. Keep this file's name:
@@ -71,7 +72,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: write # pushes the version tag
+      contents: write # pushes the version tag and makes the GitHub release
       id-token: write # trusted publishing and provenance
     steps:
       - uses: actions/checkout@v7
@@ -96,3 +97,15 @@ jobs:
         run: |
           git tag "v$VERSION"
           git push origin "v$VERSION"
+      - name: Make the GitHub release
+        # The notes are this version's CHANGELOG section. A prerelease is marked as one, so the
+        # sidebar's "Latest" stays on the last full release. The tarball is the one npm got.
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk -v v="## $VERSION" '$0 == v {on=1; next} on && /^## / {exit} on' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then echo "See CHANGELOG.md." > notes.md; fi
+          pre=()
+          case "${VERSION%%+*}" in *-*) pre=(--prerelease --latest=false);; esac
+          gh release create "v$VERSION" "peepless-$VERSION.tgz" --verify-tag --title "v$VERSION" --notes-file notes.md "${pre[@]}"
