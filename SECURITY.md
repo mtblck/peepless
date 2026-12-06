@@ -6,7 +6,8 @@ Only the latest minor release gets fixes. Before 1.0 that means the newest 0.x; 
 
 | Version | Supported |
 | --- | --- |
-| 0.1.x | Yes |
+| 1.0.0 release candidates (`next`) | Yes |
+| 0.5.x (`latest`) | Yes |
 | Older | No |
 
 ## Reporting a vulnerability

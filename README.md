@@ -22,7 +22,8 @@
   <a href="https://mattblack.space/tools/peepless/demo/">Live demo</a> ·
   <a href="https://mattblack.space/tools/peepless/reference/">Reference</a> ·
   <a href="https://mattblack.space/tools/peepless/stats/">Its own stats</a> ·
-  <a href="llms.txt">llms.txt</a>
+  <a href="llms.txt">llms.txt</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 ---
@@ -66,6 +67,9 @@ covers which starter to use for your stack, where each file goes, and what not
 to change.
 
 ## Set it up yourself
+
+You need a database (Supabase, any Postgres, or Cloudflare D1) and a server
+route that runs on Node 20 or later, Deno, Bun or Cloudflare Workers.
 
 ### 1. Make the table
 
@@ -351,6 +355,14 @@ Something like this is accurate:
 From 1.0, peepless follows semver, and [`docs/semver.md`](docs/semver.md) says what that covers: the
 exports, the beacon, the counter names and the tables. Coming from 0.x? [`docs/migrating.md`](docs/migrating.md)
 lists every breaking change since 0.1. Every release is in the [CHANGELOG](CHANGELOG.md).
+
+## Contributing
+
+Bug reports and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md)
+has the commands (`npx npm@11 install`, then `npm run check`) and what a pull
+request needs. To report a vulnerability, use
+[private reporting](https://github.com/mtblck/peepless/security/advisories/new),
+not an issue; see [SECURITY.md](SECURITY.md).
 
 ## License
 
