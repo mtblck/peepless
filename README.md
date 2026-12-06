@@ -33,6 +33,12 @@
 
 Privacy-first analytics for your vibe-coded app. Analytics that doesn't peep.
 
+<!-- github-only -->
+<p align="center">
+  <a href="https://mattblack.space/tools/peepless/demo/"><img src="https://raw.githubusercontent.com/mtblck/peepless/main/.github/readme/hero.png" alt="The site's demo after one beacon: a page view from news.ycombinator.com in Germany is sent to peepless's real handler, which answers 204, adds pageview, visit, from:hn, country:de and page:/setup/ to the day, and forgets the referrer, Origin, User-Agent, address, country header and body" width="800"></a>
+</p>
+<!-- /github-only -->
+
 Peepless counts what you actually want to know (how many people came, where
 from, which countries, and whether they used the thing) and keeps **daily
 totals only**. There's no cookie, no visitor ID and no session. It never
@@ -188,6 +194,10 @@ referrer on another host makes a visit.
 
 ## What gets counted
 
+<!-- github-only -->
+<img src="https://raw.githubusercontent.com/mtblck/peepless/main/.github/readme/counted.gif" alt="In the site's demo, a visit from news.ycombinator.com in Germany goes to the real handler and adds pageview, visit, from:hn, country:de and page:/setup/ to the day's totals, while the referrer, Origin, User-Agent and address are forgotten. A second visit from chatgpt.com in the US adds from:ai and country:us." width="800">
+<!-- /github-only -->
+
 Each count is a +1 on today's (UTC) total for one name:
 
 | Counter | When |
@@ -277,6 +287,10 @@ where day > current_date - 30 group by counter order by 2 desc;
 ```
 
 ## What's never counted
+
+<!-- github-only -->
+<img src="https://raw.githubusercontent.com/mtblck/peepless/main/.github/readme/never-counted.gif" alt="In the site's demo, a beacon from Slack's link previewer gets a 204 but adds nothing to the day. Then the page is set to run under Playwright, and the client sends nothing at all: the wire shows the reason, automated browser." width="800">
+<!-- /github-only -->
 
 The client sends nothing in these cases:
 
