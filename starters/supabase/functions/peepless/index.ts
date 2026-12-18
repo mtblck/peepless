@@ -10,7 +10,7 @@
 //
 // Visits are counted by country only when the request carries a country header
 // (Vercel, Cloudflare, CloudFront). Where it doesn't, they show as country:xx.
-import { createHandler, supabaseStore } from 'npm:peepless@0/server'
+import { createHandler, supabaseStore } from 'npm:peepless@1/server'
 
 const handler = createHandler({
   projects: {

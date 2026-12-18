@@ -9,7 +9,7 @@
 //   Authorization: Bearer <PEEPLESS_STATS_TOKEN>
 // answers the last 30 days as JSON (add &since=YYYY-MM-DD&until=YYYY-MM-DD for others).
 // Until the secret is set, it answers 503. Never put the token in browser code.
-import { createStatsHandler, supabaseStore } from 'npm:peepless@0/server'
+import { createStatsHandler, supabaseStore } from 'npm:peepless@1/server'
 
 const handler = createStatsHandler({
   store: supabaseStore({
