@@ -1,6 +1,6 @@
 {
   "name": "peepless",
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0",
   "description": "Privacy-first analytics for your vibe-coded app: daily totals only, no cookies, no IDs, under 2 KB.",
   "type": "module",
   "license": "MIT",

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0
+
+peepless 1.0. Everything in [docs/semver.md](docs/semver.md) is now promised: the exports, the beacon in
+`openapi.yaml`, the counter names, the tables and `llms.txt` change only in a major release. Moving from 0.x is
+in [docs/migrating.md](docs/migrating.md).
+
+The same code as 1.0.0-rc.2, which ran for two weeks on Matt's apps and the site. One change:
+
+- The Supabase Edge Function starters import `npm:peepless@1/server`, so they take 1.x fixes and never a 2.0.
+
 ## 1.0.0-rc.2
 
 The second release candidate, under `next`. One addition, so Matt's portfolio sub-sites can run it before 1.0:

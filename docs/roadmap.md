@@ -228,7 +228,7 @@ breaking change gets a line in the CHANGELOG saying what to change. 1.0 is where
 
 - A release candidate running on Matt's three apps and the site for two weeks.
 - No breaking changes in this release: they all landed in 0.x.
-- Starters pin `peepless@1` (the Edge Function currently imports `npm:peepless@0/server`).
+- Starters pin `peepless@1` (done in 1.0.0).
 - A written semver policy: what the public tier, the contracts and the bot and source lists each promise.
   Adding a bot or a source changes counts slightly and ships in a minor release.
 - A migration guide from 0.1, collected from the CHANGELOG's breaking-change lines.
